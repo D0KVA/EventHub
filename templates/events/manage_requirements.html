@@ -1,0 +1,477 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Требования к заявкам - {{ event.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .requirements-container {
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+    
+    .requirement-card {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1rem;
+        transition: filter 0.3s ease;
+    }
+    
+    .requirement-card:hover {
+        filter: brightness(1.05);
+    }
+    
+    .requirement-header {
+        display: flex;
+        justify-content: between;
+        align-items: flex-start;
+        margin-bottom: 1rem;
+    }
+    
+    .requirement-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+    
+    .requirement-meta {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        font-size: 0.9rem;
+    }
+    
+    .meta-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 500;
+    }
+    
+    .badge-required {
+        background: #dc3545;
+        color: white;
+    }
+    
+    .badge-optional {
+        background: #6c757d;
+        color: white;
+    }
+    
+    .badge-type {
+        background: var(--primary-color);
+        color: white;
+    }
+    
+    .requirement-actions {
+        display: flex;
+        gap: 0.5rem;
+    }
+    
+    .btn-sm {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.875rem;
+    }
+    
+    .form-section {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+    }
+    
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+    
+    .form-label {
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        display: block;
+    }
+    
+    .help-text {
+        font-size: 0.875rem;
+        color: var(--text-muted);
+        margin-top: 0.25rem;
+    }
+    
+    .json-editor {
+        font-family: 'Courier New', monospace;
+        font-size: 0.875rem;
+    }
+    
+    .options-preview {
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 1rem;
+        margin-top: 0.5rem;
+    }
+    
+    .option-item {
+        padding: 0.25rem 0.5rem;
+        background: var(--bg-primary);
+        color: white;
+        border-radius: 4px;
+        margin: 0.25rem;
+        display: inline-block;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 3rem;
+        color: var(--text-muted);
+    }
+    
+    .empty-state i {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+    
+    .btn-add-requirement {
+        position: fixed;
+        bottom: 2rem;
+        right: 2rem;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        z-index: 1000;
+    }
+    
+    @media (max-width: 768px) {
+        .requirement-header {
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .requirement-actions {
+            width: 100%;
+            justify-content: flex-end;
+        }
+        
+        .btn-add-requirement {
+            bottom: 1rem;
+            right: 1rem;
+            width: 50px;
+            height: 50px;
+            font-size: 1.2rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Заголовок -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'events:detail' event.pk %}">{{ event.title }}</a></li>
+                    <li class="breadcrumb-item active">Требования к заявкам</li>
+                </ol>
+            </nav>
+            <h1 class="mb-3">
+                <i class="bi bi-clipboard-check"></i> Требования к заявкам
+            </h1>
+            <p class="text-muted">Настройте поля, которые участники должны заполнить при подаче заявки</p>
+        </div>
+    </div>
+
+    <!-- Форма добавления требования -->
+    <div class="form-section">
+        <h3 class="mb-4">
+            <i class="bi bi-plus-circle"></i> Добавить новое требование
+        </h3>
+        
+        <form method="post" id="requirement-form">
+            {% csrf_token %}
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="{{ form.name.id_for_label }}" class="form-label">
+                            Название требования *
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-link p-0 ms-1 align-baseline"
+                                data-bs-toggle="popover"
+                                data-bs-title="Пример"
+                                data-bs-content="Например: &quot;ФИО участника&quot;, &quot;Контактный телефон&quot;, &quot;Опыт работы&quot;."
+                                aria-label="Подсказка"
+                            >
+                                <i class="bi bi-question-circle"></i>
+                            </button>
+                        </label>
+                        {{ form.name }}
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="{{ form.requirement_type.id_for_label }}" class="form-label">
+                            Тип поля *
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-link p-0 ms-1 align-baseline"
+                                data-bs-toggle="popover"
+                                data-bs-title="Подсказка"
+                                data-bs-content="Выберите тип поля: текст, email, телефон, файл, выбор из списка и т.д."
+                                aria-label="Подсказка"
+                            >
+                                <i class="bi bi-question-circle"></i>
+                            </button>
+                        </label>
+                        {{ form.requirement_type }}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="form-group">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">
+                            Описание
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-link p-0 ms-1 align-baseline"
+                                data-bs-toggle="popover"
+                                data-bs-title="Для чего это"
+                                data-bs-content="Это подсказка участнику при заполнении анкеты. Добавьте пример: &quot;Укажите номер в формате +7XXXXXXXXXX&quot;."
+                                aria-label="Подсказка"
+                            >
+                                <i class="bi bi-question-circle"></i>
+                            </button>
+                        </label>
+                        {{ form.description }}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <div class="form-check">
+                            {{ form.is_required }}
+                            <label class="form-check-label" for="{{ form.is_required.id_for_label }}">
+                                Обязательное поле
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label for="{{ form.default_value.id_for_label }}" class="form-label">Значение по умолчанию</label>
+                        {{ form.default_value }}
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label for="{{ form.order.id_for_label }}" class="form-label">Порядок отображения</label>
+                        {{ form.order }}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="{{ form.validation_rules.id_for_label }}" class="form-label">
+                            Правила валидации
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-link p-0 ms-1 align-baseline"
+                                data-bs-toggle="popover"
+                                data-bs-title="Пример JSON"
+                                data-bs-content="{&quot;min_length&quot;: 5, &quot;max_length&quot;: 100}"
+                                aria-label="Подсказка"
+                            >
+                                <i class="bi bi-question-circle"></i>
+                            </button>
+                        </label>
+                        {{ form.validation_rules }}
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="{{ form.options.id_for_label }}" class="form-label">
+                            Варианты выбора
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-link p-0 ms-1 align-baseline"
+                                data-bs-toggle="popover"
+                                data-bs-title="Подсказка"
+                                data-bs-content="Используется для &quot;Выбор одного варианта&quot; и &quot;Выпадающий список&quot;. Каждый вариант — с новой строки."
+                                aria-label="Подсказка"
+                            >
+                                <i class="bi bi-question-circle"></i>
+                            </button>
+                        </label>
+                        {{ form.options }}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-end">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-plus-circle"></i> Добавить требование
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Список существующих требований -->
+    <div class="requirements-container">
+        <h3 class="mb-4">
+            <i class="bi bi-list-check"></i> Текущие требования
+            {% if requirements %}
+                <span class="badge bg-secondary ms-2">{{ requirements|length }}</span>
+            {% endif %}
+        </h3>
+        
+        {% if requirements %}
+            {% for requirement in requirements %}
+                <div class="requirement-card">
+                    <div class="requirement-header">
+                        <div>
+                            <div class="requirement-title">{{ requirement.name }}</div>
+                            <div class="requirement-meta">
+                                <span class="meta-badge {% if requirement.is_required %}badge-required{% else %}badge-optional{% endif %}">
+                                    {% if requirement.is_required %}Обязательно{% else %}Необязательно{% endif %}
+                                </span>
+                                <span class="meta-badge badge-type">{{ requirement.get_requirement_type_display }}</span>
+                                <span class="meta-badge">Порядок: {{ requirement.order }}</span>
+                            </div>
+                            {% if requirement.description %}
+                                <div class="text-muted small">{{ requirement.description }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="requirement-actions">
+                            <a href="{% url 'events:edit_requirement' event.pk requirement.pk %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="{% url 'events:delete_requirement' event.pk requirement.pk %}" class="btn btn-sm btn-outline-danger">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </div>
+                    </div>
+                    
+                    {% if requirement.options %}
+                        <div class="mt-3">
+                            <strong class="small text-muted">Варианты:</strong>
+                            <div class="options-preview">
+                                {% for option in requirement.options %}
+                                    <span class="option-item">{{ option }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+                    
+                    {% if requirement.validation_rules %}
+                        <div class="mt-3">
+                            <strong class="small text-muted">Правила валидации:</strong>
+                            <div class="json-editor small">{{ requirement.validation_rules }}</div>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <i class="bi bi-inbox"></i>
+                <h4>Нет требований</h4>
+                <p>Добавьте первое требование, чтобы участники могли подавать заявки с нужными данными</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Кнопка добавления требования (для мобильных) -->
+<a href="#requirement-form" class="btn btn-primary btn-add-requirement">
+    <i class="bi bi-plus"></i>
+</a>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Автоматическая прокрутка к форме при клике на кнопку добавления
+    const addRequirementBtn = document.querySelector('.btn-add-requirement');
+    const requirementForm = document.getElementById('requirement-form');
+    
+    if (addRequirementBtn && requirementForm) {
+        addRequirementBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            requirementForm.scrollIntoView({ behavior: 'smooth' });
+            document.querySelector('#{{ form.name.id_for_label }}').focus();
+        });
+    }
+    
+    // Динамическое отображение полей в зависимости от типа
+    const typeSelect = document.getElementById('{{ form.requirement_type.id_for_label }}');
+    const optionsField = document.querySelector('#{{ form.options.id_for_label }}');
+    const validationRulesField = document.querySelector('#{{ form.validation_rules.id_for_label }}');
+    
+    function updateFieldVisibility() {
+        const selectedType = typeSelect.value;
+        
+        // Скрываем все дополнительные поля
+        optionsField.closest('.form-group').style.display = 'none';
+        validationRulesField.closest('.form-group').style.display = 'none';
+        
+        // Показываем нужные поля
+        if (selectedType === 'radio' || selectedType === 'select') {
+            optionsField.closest('.form-group').style.display = 'block';
+        }
+        
+        if (selectedType !== 'checkbox' && selectedType !== 'file') {
+            validationRulesField.closest('.form-group').style.display = 'block';
+        }
+    }
+    
+    typeSelect.addEventListener('change', updateFieldVisibility);
+    
+    // Инициализация при загрузке
+    updateFieldVisibility();
+    
+    // Предпросмотр вариантов выбора
+    optionsField.addEventListener('input', function() {
+        const optionsText = this.value;
+        const preview = this.closest('.form-group').querySelector('.options-preview');
+        
+        if (preview) {
+            preview.innerHTML = '';
+            const options = optionsText.split('\n').filter(opt => opt.trim());
+            
+            options.forEach(option => {
+                const span = document.createElement('span');
+                span.className = 'option-item';
+                span.textContent = option.trim();
+                preview.appendChild(span);
+            });
+        }
+    });
+    
+    // Валидация JSON
+    validationRulesField.addEventListener('blur', function() {
+        try {
+            if (this.value.trim()) {
+                JSON.parse(this.value);
+                this.classList.remove('is-invalid');
+                this.classList.add('is-valid');
+            }
+        } catch (e) {
+            this.classList.remove('is-valid');
+            this.classList.add('is-invalid');
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Система учёта мероприятий{% endblock %}</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    {% load static %}
+    <link href="{% static 'css/light_theme.css' %}" rel="stylesheet">
+    {% if theme == 'dark' %}
+    <link href="{% static 'css/dark_theme.css' %}" rel="stylesheet">
+    {% endif %}
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand" href="{% url 'events:home' %}">
+                <i class="bi bi-calendar-event"></i> EventHub
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'events:home' %}">
+                            <i class="bi bi-house"></i> Главная
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'events:list' %}">
+                            <i class="bi bi-calendar3"></i> Мероприятия
+                        </a>
+                    </li>
+                    {% if user.is_authenticated %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'events:my_applications' %}">
+                                <i class="bi bi-clipboard-check"></i> Мои заявки
+                            </a>
+                        </li>
+                        {% if user.is_organizer %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'events:organizer_dashboard' %}">
+                                    <i class="bi bi-gear"></i> Панель организатора
+                                </a>
+                            </li>
+                        {% endif %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'certificates:list' %}">
+                                <i class="bi bi-award"></i> Сертификаты
+                            </a>
+                        </li>
+                        {% if user.is_admin %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'admin_panel:dashboard' %}">
+                                    <i class="bi bi-shield-lock"></i> Управление
+                                </a>
+                            </li>
+                        {% endif %}
+                        {% if user.is_staff %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{% url 'admin:index' %}" target="_blank" rel="noopener">
+                                    <i class="bi bi-wrench-adjustable"></i> Django Admin
+                                </a>
+                            </li>
+                        {% endif %}
+                    {% endif %}
+                </ul>
+                <ul class="navbar-nav">
+                    {% if user.is_authenticated %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                                <i class="bi bi-person-circle"></i> {{ user.username }}
+                            </a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item" href="{% url 'users:profile' %}">
+                                    <i class="bi bi-person"></i> Профиль
+                                </a></li>
+                                {% if user.is_admin %}
+                                    <li><a class="dropdown-item" href="{% url 'admin_panel:dashboard' %}">
+                                        <i class="bi bi-shield-lock"></i> Управление
+                                    </a></li>
+                                {% endif %}
+                                {% if user.is_staff %}
+                                    <li><a class="dropdown-item" href="{% url 'admin:index' %}" target="_blank" rel="noopener">
+                                        <i class="bi bi-wrench-adjustable"></i> Django Admin
+                                    </a></li>
+                                {% endif %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{% url 'users:logout' %}">
+                                    <i class="bi bi-box-arrow-right"></i> Выход
+                                </a></li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'users:login' %}">
+                                <i class="bi bi-box-arrow-in-right"></i> Войти
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'users:register' %}">
+                                <i class="bi bi-person-plus"></i> Регистрация
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    {% if messages %}
+        <div class="container mt-3">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <main class="container my-5 py-2">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="mt-auto py-4">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4">
+                    <h5><i class="bi bi-calendar-event"></i> EventHub</h5>
+                    <p class="text-muted">Профессиональная платформа для организации и учёта мероприятий</p>
+                </div>
+                <div class="col-md-4">
+                    <h5>Быстрые ссылки</h5>
+                    <ul class="list-unstyled">
+                        <li><a href="{% url 'events:list' %}" class="text-muted text-decoration-none">Мероприятия</a></li>
+                        <li><a href="{% url 'events:faq' %}" class="text-muted text-decoration-none">FAQ</a></li>
+                        <li><a href="{% url 'users:register' %}" class="text-muted text-decoration-none">Регистрация</a></li>
+                        <li><a href="{% url 'users:login' %}" class="text-muted text-decoration-none">Вход</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h5>Контакты</h5>
+                    <p class="text-muted">
+                        <i class="bi bi-envelope"></i> isip_v.s.sokolov@mpt.ru<br>
+                        <i class="bi bi-phone"></i> 8 925 280 92 23
+                    </p>
+                </div>
+            </div>
+            <hr class="my-4">
+            <div class="text-center">
+                <p class="text-muted mb-0">&copy; 2024 EventHub. Все права защищены.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% load static %}
+    <script src="{% static 'js/event-timer.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('[data-bs-toggle="popover"]').forEach((el) => {
+                new bootstrap.Popover(el, { trigger: 'click', placement: 'top', html: true })
+            })
+
+            document.querySelectorAll('form').forEach((form) => {
+                form.noValidate = true
+
+                const controls = () => form.querySelectorAll('input, select, textarea')
+
+                const syncValidityClasses = () => {
+                    controls().forEach((el) => {
+                        if (typeof el.checkValidity !== 'function') return
+                        if (!el.willValidate) return
+                        if (el.checkValidity()) el.classList.remove('is-invalid')
+                    })
+                }
+
+                form.addEventListener('submit', (e) => {
+                    form.classList.add('was-validated')
+                    const ok = form.checkValidity()
+                    if (!ok) {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        controls().forEach((el) => {
+                            if (typeof el.checkValidity !== 'function') return
+                            if (!el.willValidate) return
+                            if (!el.checkValidity()) el.classList.add('is-invalid')
+                            else el.classList.remove('is-invalid')
+                        })
+                    }
+                })
+
+                controls().forEach((el) => {
+                    el.addEventListener('input', syncValidityClasses)
+                    el.addEventListener('change', syncValidityClasses)
+                    el.addEventListener('blur', syncValidityClasses)
+                })
+            })
+            const elements = document.querySelectorAll('.fade-in');
+            elements.forEach(el => {
+                el.classList.add('fade-in');
+            });
+        });
+    </script>
+</body>
+</html>

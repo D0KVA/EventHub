@@ -1,0 +1,105 @@
+{% extends 'base/base.html' %}
+{% load form_tags %}
+
+{% block title %}{% if object %}Редактировать {{ model_verbose_name }}{% else %}Добавить {{ model_verbose_name }}{% endif %}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .manage-header {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+        color: white;
+        padding: 2rem 0;
+        margin-bottom: 2rem;
+        border-radius: 1rem;
+        position: relative;
+        overflow: hidden;
+    }
+    .manage-header::before {
+        content: '';
+        position: absolute;
+        top: -50%; left: -50%;
+        width: 200%; height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        animation: pulse 4s ease-in-out infinite;
+    }
+    .manage-header h1, .manage-header p, .manage-header .btn { position: relative; z-index: 1; color: white !important; }
+    .manage-header .btn-light { color: var(--primary-color) !important; }
+    @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 0.5; } 50% { transform: scale(1.1); opacity: 0.3; } }
+    .form-section {
+        background: var(--bg-card);
+        border-radius: 1rem;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: var(--shadow-md);
+        border: 1px solid var(--border-color);
+        position: relative;
+    }
+    .form-section::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--primary-color), var(--color-secondary, #8B5CF6));
+        border-radius: 1rem 1rem 0 0;
+    }
+    .form-control:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 0.2rem rgba(59, 130, 246, 0.25);
+    }
+    .btn-primary {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+        border: none;
+        padding: 0.75rem 2rem;
+        font-weight: 600;
+        border-radius: 0.5rem;
+    }
+    .btn-primary:hover { filter: brightness(1.1); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="manage-header">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h4 mb-0">{% if object %}Редактировать {{ model_verbose_name }}{% else %}Добавить {{ model_verbose_name }}{% endif %}</h1>
+                    <p class="mb-0 small opacity-90">{% if object %}Измените данные{% else %}Заполните поля{% endif %}</p>
+                </div>
+                <a href="{% url list_url %}" class="btn btn-light btn-sm"><i class="bi bi-arrow-left"></i> К списку</a>
+            </div>
+        </div>
+    </div>
+
+    {% if form.errors or form.non_field_errors %}
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <strong>Исправьте ошибки в форме.</strong> {{ form.non_field_errors }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endif %}
+
+    <div class="form-section">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="mb-3">
+                {% if field.field.widget.input_type == 'checkbox' %}
+                <div class="form-check">
+                    {{ field|add_class:"form-check-input" }}
+                    <label for="{{ field.id_for_label }}" class="form-check-label">{{ field.label }}</label>
+                </div>
+                {% else %}
+                <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                {{ field|add_class:"form-control" }}
+                {% endif %}
+                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                {% if field.errors %}<div class="text-danger small">{{ field.errors }}</div>{% endif %}
+            </div>
+            {% endfor %}
+            <hr>
+            <button type="submit" class="btn btn-primary">Сохранить</button>
+            <a href="{% url list_url %}" class="btn btn-outline-secondary">Отмена</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

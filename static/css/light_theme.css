@@ -1,0 +1,966 @@
+/* EventHub — дизайн-система UI/UX */
+/* Современный, лаконичный, интуитивный интерфейс */
+
+:root {
+    /* Основные цвета */
+    --color-primary: #3B82F6;
+    --color-primary-dark: #2563EB;
+    --color-primary-light: #93C5FD;
+    --color-secondary: #8B5CF6;
+    
+    /* Фоны */
+    --color-bg-base: #F9FAFB;
+    --color-bg-card: #FFFFFF;
+    --color-bg-input: #FFFFFF;
+    --color-bg-muted: #F3F4F6;
+    
+    /* Текст */
+    --color-text-primary: #111827;
+    --color-text-secondary: #4B5563;
+    --color-text-tertiary: #9CA3AF;
+    --color-text-on-primary: #FFFFFF;
+    
+    /* Границы */
+    --color-border: #E5E7EB;
+    --color-border-focus: #3B82F6;
+    --color-border-error: #EF4444;
+    
+    /* Статусы */
+    --color-success: #10B981;
+    --color-warning: #F59E0B;
+    --color-error: #EF4444;
+    --color-info: #3B82F6;
+    
+    /* Тени */
+    --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    
+    /* Совместимость с существующими классов (в т.ч. конструктор сертификатов) */
+    --primary-color: #3B82F6;
+    --primary-dark: #2563EB;
+    --bg-main: var(--color-bg-base);
+    --bg-card: var(--color-bg-card);
+    --text-heading: var(--color-text-primary);
+    --text-primary: var(--color-text-primary);
+    --text-secondary: var(--color-text-secondary);
+    --accent: var(--color-primary);
+    --accent-hover: var(--color-primary-dark);
+    --accent-active: #1d4ed8;
+    --border-color: var(--color-border);
+    --border-secondary: var(--color-border);
+    --error-color: var(--color-error);
+    --success-color: var(--color-success);
+    --placeholder-color: var(--color-text-tertiary);
+    --shadow-card: var(--shadow-md);
+    --shadow-focus: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    --spacing-base: 16px;
+    --spacing-section: 48px;
+    --radius-btn: 8px;
+    --radius-card: 16px;
+    --radius-input: 8px;
+    --transition-ease: all 0.2s ease;
+    --content-max-width: 1280px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    background: var(--color-bg-base);
+    color: var(--color-text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Типографика */
+h1, .h1 {
+    font-size: 48px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--color-text-primary);
+}
+
+h2, .h2 {
+    font-size: 36px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--color-text-primary);
+}
+
+h3, .h3 {
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--color-text-primary);
+}
+
+h4 { font-size: 20px; font-weight: 600; line-height: 1.5; color: var(--color-text-primary); }
+h5, h6 { font-weight: 600; color: var(--color-text-primary); }
+
+p, .text-body {
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--color-text-primary);
+}
+
+.text-muted, .text-secondary {
+    color: var(--color-text-secondary) !important;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+small, .small {
+    font-size: 12px;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+    color: var(--color-text-secondary);
+}
+
+/* Контейнер контента — макс. ширина 1200px */
+main.container {
+    max-width: var(--content-max-width);
+    padding-left: var(--spacing-base);
+    padding-right: var(--spacing-base);
+}
+
+/* ——— Навигация ——— */
+.navbar {
+    background: var(--color-bg-card) !important;
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-sm);
+    padding: 1rem 2rem;
+    transition: var(--transition-ease);
+}
+
+.navbar-brand {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-heading) !important;
+    -webkit-text-fill-color: var(--text-heading);
+    transition: var(--transition-ease);
+}
+
+.navbar-brand:hover {
+    color: var(--accent) !important;
+}
+
+.navbar-brand .bi {
+    color: var(--accent) !important;
+}
+
+.nav-link {
+    color: var(--text-primary) !important;
+    font-weight: 500;
+    font-size: 16px;
+    padding: 8px 16px !important;
+    border-radius: 6px;
+    transition: var(--transition-ease);
+}
+
+.nav-link::before {
+    display: none;
+}
+
+.nav-link:hover {
+    color: var(--color-primary) !important;
+    background: var(--color-bg-muted);
+    border-radius: 8px;
+}
+
+.nav-link.active {
+    color: var(--color-primary) !important;
+    background: transparent;
+    border-bottom: 2px solid var(--color-primary);
+    border-radius: 0;
+}
+
+/* ——— Кнопки ——— */
+.btn {
+    font-weight: 500;
+    font-size: 16px;
+    padding: 0.75rem 1.5rem;
+    border-radius: 8px;
+    border: none;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-transform: none;
+    letter-spacing: normal;
+}
+
+.btn:focus-visible {
+    outline: 2px solid var(--color-primary-light);
+    outline-offset: 2px;
+}
+
+.btn:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+.btn:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.btn::before {
+    display: none;
+}
+
+.btn-primary {
+    background: var(--color-primary) !important;
+    color: var(--color-text-on-primary) !important;
+    box-shadow: none;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: var(--color-primary-dark) !important;
+    color: var(--color-text-on-primary) !important;
+}
+
+.btn-primary:active:not(:disabled) {
+    background: var(--color-primary-dark) !important;
+}
+
+.btn-secondary {
+    background: transparent !important;
+    color: var(--color-text-primary) !important;
+    border: 1px solid var(--color-border) !important;
+}
+
+.btn-secondary:hover:not(:disabled) {
+    background: var(--color-bg-muted) !important;
+    color: var(--color-text-primary) !important;
+    border-color: var(--color-border) !important;
+}
+
+.btn-success {
+    background: var(--success-color) !important;
+    color: #fff !important;
+    box-shadow: none;
+}
+
+.btn-success:hover {
+    filter: brightness(1.05);
+}
+
+.btn-warning {
+    background: #F59E0B !important;
+    color: #fff !important;
+    box-shadow: none;
+}
+
+.btn-danger {
+    background: var(--error-color) !important;
+    color: #fff !important;
+    box-shadow: none;
+}
+
+.btn-danger:hover {
+    filter: brightness(1.05);
+}
+
+.btn-info {
+    background: var(--accent) !important;
+    color: #fff !important;
+    box-shadow: none;
+}
+
+.btn-outline-primary {
+    background: transparent !important;
+    border: 1px solid var(--border-secondary) !important;
+    color: var(--accent) !important;
+}
+
+.btn-outline-primary:hover {
+    background: var(--bg-main) !important;
+    color: var(--accent) !important;
+}
+
+.btn-light {
+    background: var(--bg-card) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border-color) !important;
+}
+
+.btn-light:hover {
+    background: var(--bg-main) !important;
+}
+
+.btn-outline-light {
+    background: transparent !important;
+    color: var(--bg-card) !important;
+    border: 1px solid rgba(255,255,255,0.7) !important;
+}
+
+.btn-outline-light:hover {
+    background: rgba(255,255,255,0.15) !important;
+    color: var(--bg-card) !important;
+}
+
+/* ——— Формы ——— */
+.form-control,
+.form-select,
+input.form-control,
+textarea.form-control,
+select.form-control {
+    background: var(--color-bg-input) !important;
+    border: 1px solid var(--color-border) !important;
+    color: var(--color-text-primary) !important;
+    border-radius: 8px;
+    padding: 0.75rem 1rem;
+    font-size: 16px;
+    transition: border 0.2s ease, box-shadow 0.2s ease;
+    width: 100%;
+}
+
+.form-control:hover:not(:disabled):not(:focus),
+.form-select:hover:not(:disabled):not(:focus) {
+    border-color: var(--color-primary-light) !important;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--color-primary) !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    outline: none;
+}
+
+.form-control::placeholder {
+    color: var(--color-text-tertiary);
+}
+
+/* Не показываем браузерную "ошибку" до явной валидации формы. */
+form:not(.was-validated) .form-control:invalid:not(.is-invalid),
+form:not(.was-validated) .form-select:invalid:not(.is-invalid),
+form:not(.was-validated) input:invalid:not(.is-invalid),
+form:not(.was-validated) textarea:invalid:not(.is-invalid),
+form:not(.was-validated) select:invalid:not(.is-invalid),
+form:not(.was-validated) input:-moz-ui-invalid:not(.is-invalid),
+form:not(.was-validated) textarea:-moz-ui-invalid:not(.is-invalid),
+form:not(.was-validated) select:-moz-ui-invalid:not(.is-invalid) {
+    border-color: var(--color-border) !important;
+    background: var(--color-bg-input) !important;
+    box-shadow: none !important;
+}
+
+/* Полностью отключаем нативную "красную" подсветку браузера, используем только .is-invalid */
+input:invalid,
+textarea:invalid,
+select:invalid,
+input:-moz-ui-invalid,
+textarea:-moz-ui-invalid,
+select:-moz-ui-invalid {
+    box-shadow: none !important;
+}
+
+.form-control.is-invalid,
+.form-select.is-invalid {
+    border-color: var(--color-border-error) !important;
+    background: rgba(239, 68, 68, 0.02) !important;
+}
+
+.form-control:disabled {
+    background: var(--color-bg-muted) !important;
+    opacity: 0.6;
+}
+
+.invalid-feedback {
+    font-size: 14px;
+    color: var(--color-error);
+    margin-top: 4px;
+}
+
+.form-label,
+label.form-label {
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 4px;
+    color: var(--color-text-secondary);
+}
+
+.form-label .required,
+label .text-danger {
+    color: var(--color-error);
+}
+
+.form-select {
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    color: var(--text-primary) !important;
+    border-radius: var(--radius-input);
+    padding: 12px 16px;
+    font-size: 16px;
+}
+
+/* ——— Карточки ——— */
+.card {
+    background: var(--color-bg-card) !important;
+    border: 1px solid var(--color-border) !important;
+    border-radius: 16px !important;
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Подъём только у карточек событий в каталоге */
+.event-card.card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lg);
+}
+
+.card-body {
+    padding: 24px;
+}
+
+.card hr,
+.card .border-bottom {
+    border-color: var(--color-border) !important;
+    margin: 16px 0;
+}
+
+.card-header {
+    background: var(--bg-card) !important;
+    border-bottom: 1px solid var(--border-color) !important;
+    padding: 16px 24px;
+    font-weight: 600;
+    color: var(--text-heading);
+}
+
+.card-title {
+    color: var(--text-heading);
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+}
+
+.card-text {
+    color: var(--text-secondary);
+}
+
+/* Карточки с фоном (в шаблонах используется card bg-secondary) */
+.bg-card,
+.card.bg-secondary {
+    background: var(--bg-card) !important;
+}
+
+/* ——— Hero-секция ——— */
+.hero-section {
+    background: var(--accent);
+    border-radius: var(--radius-card);
+    padding: 48px 24px;
+    text-align: left;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+}
+
+.hero-section::before {
+    display: none;
+}
+
+.hero-section h1,
+.hero-section .display-3 {
+    font-size: 48px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #fff;
+    margin-bottom: 1rem;
+}
+
+.hero-section .lead,
+.hero-section p {
+    font-size: 18px;
+    color: rgba(255,255,255,0.95);
+    margin-bottom: 1.5rem;
+}
+
+/* ——— Статистические карточки ——— */
+.stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-card);
+    padding: 24px;
+    text-align: center;
+    box-shadow: var(--shadow-card);
+    transition: var(--transition-ease);
+}
+
+.stat-card:hover {
+    background: var(--bg-card);
+}
+
+.stat-number {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--accent);
+    -webkit-text-fill-color: var(--accent);
+    margin-bottom: 0.5rem;
+}
+
+/* ——— Таблицы ——— */
+.table {
+    background: var(--bg-card) !important;
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+}
+
+.table thead th {
+    background: var(--bg-main) !important;
+    color: var(--text-heading) !important;
+    border-bottom: 1px solid var(--border-color) !important;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 16px;
+}
+
+.table tbody td {
+    background: var(--bg-card) !important;
+    color: var(--text-primary) !important;
+    border-bottom: 1px solid var(--border-color) !important;
+    padding: 16px;
+    vertical-align: middle;
+}
+
+.table tbody tr:hover td {
+    background: var(--bg-main) !important;
+}
+
+/* ——— Алерты ——— */
+.alert {
+    border: 1px solid transparent !important;
+    border-radius: var(--radius-input);
+    padding: 16px 20px;
+    font-size: 16px;
+}
+
+.alert::before {
+    display: none;
+}
+
+.alert-info {
+    background: rgba(59, 130, 246, 0.08) !important;
+    color: var(--color-text-primary) !important;
+    border-color: rgba(59, 130, 246, 0.2) !important;
+}
+
+/* Блок «Вы уже подали заявку» — читаемый контраст (тёмный текст на светлом фоне) */
+.alert-applied {
+    background: var(--color-bg-muted) !important;
+    border: 1px solid var(--color-border) !important;
+    color: var(--color-text-primary) !important;
+    border-radius: 8px;
+}
+.alert-applied .alert-applied-text,
+.alert-applied .alert-applied-status {
+    color: var(--color-text-primary);
+}
+.alert-applied .bi {
+    color: var(--color-success) !important;
+}
+.badge-applied {
+    font-weight: 500;
+}
+.badge-applied.badge-pending { background: var(--color-warning) !important; color: #111 !important; }
+.badge-applied.badge-accepted { background: var(--color-success) !important; color: #fff !important; }
+.badge-applied.badge-rejected { background: var(--color-error) !important; color: #fff !important; }
+.badge-applied.badge-cancelled { background: var(--color-text-secondary) !important; color: #fff !important; }
+
+.alert-success {
+    background: rgba(16, 185, 129, 0.08) !important;
+    color: var(--text-primary) !important;
+    border-color: rgba(16, 185, 129, 0.2) !important;
+}
+
+.alert-warning {
+    background: rgba(245, 158, 11, 0.08) !important;
+    color: var(--text-primary) !important;
+    border-color: rgba(245, 158, 11, 0.2) !important;
+}
+
+.alert-danger {
+    background: rgba(239, 68, 68, 0.08) !important;
+    color: var(--text-primary) !important;
+    border-color: rgba(239, 68, 68, 0.2) !important;
+}
+
+/* ——— Бейджи ——— */
+.badge {
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+.bg-primary {
+    background: var(--accent) !important;
+    color: #fff !important;
+}
+
+.bg-success {
+    background: var(--success-color) !important;
+    color: #fff !important;
+}
+
+.bg-warning {
+    background: #F59E0B !important;
+    color: #fff !important;
+}
+
+.bg-danger {
+    background: var(--error-color) !important;
+    color: #fff !important;
+}
+
+.bg-info {
+    background: var(--accent) !important;
+    color: #fff !important;
+}
+
+.bg-secondary {
+    background: var(--text-secondary) !important;
+    color: #fff !important;
+}
+
+/* ——— Пагинация ——— */
+.pagination {
+    margin-top: 2rem;
+}
+
+.page-link {
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    color: var(--text-primary) !important;
+    padding: 10px 16px;
+    margin: 0 4px;
+    border-radius: var(--radius-btn);
+    transition: var(--transition-ease);
+}
+
+.page-link:hover {
+    background: var(--bg-main) !important;
+    color: var(--accent) !important;
+}
+
+.page-item.active .page-link {
+    background: var(--accent) !important;
+    color: #fff !important;
+    border-color: var(--accent) !important;
+}
+
+/* ——— Карточки мероприятий ——— */
+.event-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.event-card .card-img-top {
+    height: 200px;
+    object-fit: cover;
+}
+
+.event-card:hover .card-img-top {
+    transform: none;
+}
+
+.event-card .status-badge {
+    font-size: 14px;
+    padding: 6px 12px;
+    border-radius: 6px;
+}
+
+/* ——— Форма поиска ——— */
+.search-form,
+.card .card-body form {
+    background: transparent;
+}
+
+/* ——— Иконки ——— */
+.bi {
+    color: var(--text-secondary) !important;
+    opacity: 0.9;
+    transition: var(--transition-ease);
+}
+
+.navbar .bi {
+    color: var(--text-primary) !important;
+}
+
+.navbar .nav-link:hover .bi,
+.navbar .nav-link.active .bi {
+    color: var(--accent) !important;
+}
+
+.navbar .navbar-brand .bi {
+    color: var(--accent) !important;
+}
+
+.card .bi {
+    color: var(--text-secondary) !important;
+}
+
+.btn .bi {
+    color: inherit !important;
+}
+
+h1 .bi, h2 .bi, h3 .bi, h4 .bi, h5 .bi, h6 .bi {
+    color: var(--accent) !important;
+}
+
+.text-gradient {
+    color: var(--accent) !important;
+    -webkit-text-fill-color: var(--accent);
+}
+
+.icon-primary { color: var(--accent) !important; }
+.icon-success { color: var(--success-color) !important; }
+.icon-danger { color: var(--error-color) !important; }
+.icon-info { color: var(--accent) !important; }
+.icon-muted { color: var(--text-secondary) !important; }
+
+/* ——— Прогресс-бар ——— */
+.progress {
+    height: 8px;
+    border-radius: 8px;
+    background: var(--border-color);
+    overflow: hidden;
+}
+
+.progress-bar {
+    background: var(--accent);
+    transition: width 0.3s ease;
+}
+
+.bg-gradient {
+    background: var(--accent) !important;
+}
+
+/* ——— Модальные окна ——— */
+.modal-content {
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-card);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.modal-header {
+    background: var(--bg-card) !important;
+    border-bottom: 1px solid var(--border-color) !important;
+    padding: 20px 24px;
+}
+
+.modal-footer {
+    background: var(--bg-main) !important;
+    border-top: 1px solid var(--border-color) !important;
+    padding: 16px 24px;
+}
+
+/* ——— Dropdown ——— */
+.dropdown-menu {
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: var(--radius-input);
+    box-shadow: var(--shadow-card);
+    padding: 8px;
+}
+
+.dropdown-item {
+    color: var(--text-primary) !important;
+    padding: 8px 16px;
+    border-radius: 6px;
+    transition: var(--transition-ease);
+}
+
+.dropdown-item:hover {
+    background: var(--bg-main) !important;
+    color: var(--accent) !important;
+    transform: none;
+}
+
+.dropdown-item .bi {
+    color: var(--text-secondary) !important;
+}
+
+.dropdown-item:hover .bi {
+    color: var(--accent) !important;
+}
+
+/* ——— Футер ——— */
+footer {
+    background: var(--bg-card) !important;
+    color: var(--text-primary);
+    border-top: 1px solid var(--border-color);
+    margin-top: 64px;
+    padding: 48px 0 24px;
+}
+
+footer h5 {
+    color: var(--text-heading);
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+footer .text-muted {
+    color: var(--text-secondary) !important;
+}
+
+footer a {
+    color: var(--text-secondary);
+    transition: var(--transition-ease);
+}
+
+footer a:hover {
+    color: var(--accent);
+}
+
+/* ——— Секции: воздух между блоками ——— */
+section.mb-5,
+.upcoming-events,
+.categories,
+.statistics {
+    margin-bottom: var(--spacing-section) !important;
+}
+
+/* ——— Таймер события ——— */
+.event-timer { font-size: 0.9rem; margin: 0.25rem 0; }
+.event-timer .timer-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: var(--color-error);
+    border-radius: 50%;
+    margin-right: 4px;
+    animation: timer-pulse 1.5s ease-in-out infinite;
+}
+@keyframes timer-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+.stream-live-badge { animation: timer-pulse 1.5s ease-in-out infinite; }
+
+/* ——— Спиннер загрузки ——— */
+.spinner-loading {
+    width: 40px;
+    height: 40px;
+    border: 3px solid var(--color-border);
+    border-top-color: var(--color-primary);
+    border-radius: 50%;
+    animation: spinner-rotate 0.8s linear infinite;
+}
+@keyframes spinner-rotate {
+    to { transform: rotate(360deg); }
+}
+
+/* ——— Скелетон (загрузка контента) ——— */
+.skeleton {
+    background: linear-gradient(90deg, var(--color-bg-muted) 25%, var(--color-border) 50%, var(--color-bg-muted) 75%);
+    background-size: 200% 100%;
+    animation: skeleton-pulse 1.5s ease-in-out infinite;
+    border-radius: 8px;
+}
+@keyframes skeleton-pulse {
+    0%, 100% { opacity: 0.6; }
+    50% { opacity: 1; }
+}
+
+/* ——— Fade-in появление ——— */
+.fade-in {
+    animation: fade-in 0.3s ease forwards;
+}
+@keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* ——— Адаптивность (Mobile First) ——— */
+/* sm: 640px, md: 768px, lg: 1024px, xl: 1280px */
+@media (max-width: 639px) {
+    main.container {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+    .navbar {
+        padding: 1rem 16px;
+    }
+    .hero-section h1,
+    .hero-section .display-3 { font-size: 32px; }
+    .hero-section { padding: 32px 16px; }
+    .card-body { padding: 20px; }
+    .btn {
+        padding: 0.75rem 1rem;
+        width: 100%;
+        justify-content: center;
+    }
+    .btn-group .btn { width: auto; }
+    h1 { font-size: 32px; }
+    h2 { font-size: 28px; }
+    h3 { font-size: 22px; }
+    h4 { font-size: 18px; }
+}
+
+@media (min-width: 640px) and (max-width: 767px) {
+    main.container { padding-left: 24px; padding-right: 24px; }
+    h1 { font-size: 36px; }
+    h2 { font-size: 30px; }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+    main.container { padding-left: 24px; padding-right: 24px; }
+    .hero-section h1 { font-size: 40px; }
+}
+
+@media (min-width: 1024px) {
+    main.container { padding-left: 32px; padding-right: 32px; }
+}
+
+/* Карточка списка мероприятий: stretched-link накрывает область; декоративная «кнопка» не перехватывает клики */
+.card.event-card.position-relative .card-body .btn-primary {
+    pointer-events: none;
+}
+
+/* Пузыри чата: контраст в светлой и тёмной теме */
+.chat-bubble {
+    display: inline-block;
+    max-width: 80%;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    text-align: left;
+    vertical-align: top;
+}
+.chat-bubble__meta {
+    font-size: 0.8125rem;
+    margin-bottom: 0.25rem;
+}
+.chat-bubble__body {
+    word-break: break-word;
+}
+.chat-bubble__time {
+    margin-top: 0.35rem;
+    margin-bottom: 0;
+    opacity: 0.95;
+}
+.chat-bubble--incoming {
+    background: var(--color-bg-muted);
+    color: var(--color-text-primary);
+    border: 1px solid var(--color-border);
+}
+.chat-bubble--incoming .chat-bubble__meta {
+    color: var(--color-text-secondary);
+}
+.chat-bubble--outgoing {
+    background: var(--color-primary);
+    color: var(--color-text-on-primary);
+    border: 1px solid var(--color-primary-dark);
+}
+.chat-bubble--outgoing .chat-bubble__meta {
+    color: rgba(255, 255, 255, 0.92);
+}
+.chat-bubble--outgoing .chat-bubble__body {
+    color: #fff;
+}

@@ -1,0 +1,175 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Сертификаты мероприятия{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="text-primary">
+                    <i class="bi bi-award text-primary"></i> 
+                    Сертификаты: {{ event.title }}
+                </h1>
+                <div>
+                    <a href="{% url 'certificates:builder' event.pk %}" class="btn btn-primary">
+                        <i class="bi bi-pencil-square"></i> Редактировать шаблон
+                    </a>
+                    <a href="{% url 'events:manage_applications' event.pk %}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-left"></i> К заявкам
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Информация о шаблоне -->
+            {% if template %}
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">
+                            <i class="bi bi-file-earmark-text"></i> Шаблон сертификата
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Размер:</strong> {{ template.width }}x{{ template.height }}px</p>
+                                <p><strong>Фоновое изображение:</strong> 
+                                    {% if template.background_image %}
+                                        <span class="badge bg-success">Загружено</span>
+                                    {% else %}
+                                        <span class="badge bg-warning">Не загружено</span>
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>Фото участника:</strong> 
+                                    {% if template.show_participant_photo %}
+                                        <span class="badge bg-success">Включено</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Отключено</span>
+                                    {% endif %}
+                                </p>
+                                <p><strong>Текстовых элементов:</strong> 
+                                    <span class="badge bg-info">{{ template.get_text_elements|length }}</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle"></i> 
+                    Шаблон сертификата не создан. 
+                    <a href="{% url 'certificates:builder' event.pk %}" class="alert-link">Создайте шаблон</a> для генерации сертификатов.
+                </div>
+            {% endif %}
+            
+            <!-- Статистика -->
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h3 class="text-primary">{{ applications.count }}</h3>
+                            <p class="text-muted mb-0">Принятых заявок</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h3 class="text-success">{{ certificates.count }}</h3>
+                            <p class="text-muted mb-0">Сгенерировано сертификатов</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h3 class="text-warning">{{ applications.count|add:certificates.count|add:"-1" }}</h3>
+                            <p class="text-muted mb-0">Ожидает генерации</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Сертификаты -->
+            {% if certificates %}
+                <h3 class="mb-3">
+                    <i class="bi bi-award-fill"></i> Сгенерированные сертификаты
+                </h3>
+                <div class="row">
+                    {% for certificate in certificates %}
+                        <div class="col-md-6 col-lg-4 mb-4">
+                            <div class="card h-100 shadow-sm">
+                                <div class="card-body">
+                                    <h5 class="card-title text-primary">
+                                        <i class="bi bi-award-fill text-primary"></i> 
+                                        {{ certificate.certificate_number }}
+                                    </h5>
+                                    <p class="card-text text-muted">
+                                        <strong>Участник:</strong> {{ certificate.participant.get_full_name|default:certificate.participant.username }}<br>
+                                        <small><i class="bi bi-calendar"></i> {{ certificate.generated_at|date:"d.m.Y H:i" }}</small>
+                                    </p>
+                                    
+                                    <div class="d-grid gap-2">
+                                        <a href="{% url 'certificates:download' certificate.pk %}" class="btn btn-primary btn-sm">
+                                            <i class="bi bi-download"></i> Скачать PDF
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            
+            <!-- Заявки без сертификатов -->
+            {% if applications %}
+                {% regroup applications by participant as participant_list %}
+                {% for participant in participant_list %}
+                    {% if participant.grouper.id not in participant_ids_with_certificate %}
+                        <h3 class="mb-3 mt-4">
+                            <i class="bi bi-person-plus"></i> Заявки для генерации сертификатов
+                        </h3>
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Участник</th>
+                                        <th>Email</th>
+                                        <th>Дата заявки</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for application in participant.list %}
+                                        {% if application.participant.id not in participant_ids_with_certificate %}
+                                            <tr>
+                                                <td>
+                                                    <i class="bi bi-person-circle text-primary"></i>
+                                                    {{ application.participant.get_full_name|default:application.participant.username }}
+                                                </td>
+                                                <td>{{ application.participant.email }}</td>
+                                                <td>{{ application.created_at|date:"d.m.Y H:i" }}</td>
+                                                <td>
+                                                    <form method="post" action="{% url 'certificates:generate' application.pk %}" class="d-inline">
+                                                        {% csrf_token %}
+                                                        <button type="submit" class="btn btn-success btn-sm">
+                                                            <i class="bi bi-magic"></i> Генерировать
+                                                        </button>
+                                                    </form>
+                                                </td>
+                                            </tr>
+                                        {% endif %}
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

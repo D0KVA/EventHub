@@ -1,0 +1,71 @@
+{% extends 'base/base.html' %}
+
+{% block title %}FAQ{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card fade-in">
+      <div class="card-header">
+        <h4 class="mb-0"><i class="bi bi-question-circle"></i> FAQ</h4>
+      </div>
+      <div class="card-body">
+        <div class="accordion" id="faqAccordion">
+          <div class="accordion-item">
+            <h2 class="accordion-header" id="faq1h">
+              <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#faq1" aria-expanded="true" aria-controls="faq1">
+                Как подать заявку на мероприятие?
+              </button>
+            </h2>
+            <div id="faq1" class="accordion-collapse collapse show" aria-labelledby="faq1h" data-bs-parent="#faqAccordion">
+              <div class="accordion-body">
+                Откройте страницу мероприятия и нажмите «Подать заявку». Если организатор добавил поля анкеты, заполните их и отправьте форму.
+              </div>
+            </div>
+          </div>
+
+          <div class="accordion-item">
+            <h2 class="accordion-header" id="faq2h">
+              <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq2" aria-expanded="false" aria-controls="faq2">
+                Почему не получается подать заявку?
+              </button>
+            </h2>
+            <div id="faq2" class="accordion-collapse collapse" aria-labelledby="faq2h" data-bs-parent="#faqAccordion">
+              <div class="accordion-body">
+                Проверьте, что вы вошли в аккаунт, регистрация на событие открыта, есть свободные места и все обязательные поля анкеты заполнены.
+              </div>
+            </div>
+          </div>
+
+          <div class="accordion-item">
+            <h2 class="accordion-header" id="faq3h">
+              <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq3" aria-expanded="false" aria-controls="faq3">
+                Как включить тёмную тему?
+              </button>
+            </h2>
+            <div id="faq3" class="accordion-collapse collapse" aria-labelledby="faq3h" data-bs-parent="#faqAccordion">
+              <div class="accordion-body">
+                Откройте «Профиль» и выберите «Тема оформления: Тёмная», затем сохраните изменения.
+              </div>
+            </div>
+          </div>
+
+          <div class="accordion-item">
+            <h2 class="accordion-header" id="faq4h">
+              <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faq4" aria-expanded="false" aria-controls="faq4">
+                Где посмотреть мои заявки и сертификаты?
+              </button>
+            </h2>
+            <div id="faq4" class="accordion-collapse collapse" aria-labelledby="faq4h" data-bs-parent="#faqAccordion">
+              <div class="accordion-body">
+                В верхнем меню есть «Мои заявки». Сертификаты доступны в разделе «Сертификаты» после выдачи организатором.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

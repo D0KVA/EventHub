@@ -1,0 +1,138 @@
+/* Лаконичная тёмная тема: только базовые переопределения поверх light_theme.css */
+
+:root {
+    --color-primary: #60a5fa;
+    --color-primary-dark: #3b82f6;
+    --color-bg-base: #0f172a;
+    --color-bg-card: #111827;
+    --color-bg-input: #1f2937;
+    --color-bg-muted: #1f2937;
+    --color-text-primary: #f3f4f6;
+    --color-text-secondary: #cbd5e1;
+    --color-text-tertiary: #94a3b8;
+    --color-text-on-primary: #ffffff;
+    --color-border: #334155;
+}
+
+body {
+    background: var(--color-bg-base) !important;
+    color: var(--color-text-primary) !important;
+}
+
+.navbar,
+footer,
+.card,
+.event-card,
+.modal-content,
+.dropdown-menu,
+.table,
+.list-group-item {
+    background: var(--color-bg-card) !important;
+    color: var(--color-text-primary) !important;
+    border-color: var(--color-border) !important;
+}
+
+.card-header,
+.table thead th,
+.modal-header,
+.modal-footer,
+.accordion-button {
+    background: var(--color-bg-muted) !important;
+    color: var(--color-text-primary) !important;
+    border-color: var(--color-border) !important;
+}
+
+.form-control,
+.form-select,
+input,
+textarea,
+select {
+    background: var(--color-bg-input) !important;
+    color: var(--color-text-primary) !important;
+    border-color: var(--color-border) !important;
+}
+
+.form-control::placeholder,
+textarea::placeholder {
+    color: var(--color-text-tertiary) !important;
+}
+
+input:invalid,
+textarea:invalid,
+select:invalid,
+input:-moz-ui-invalid,
+textarea:-moz-ui-invalid,
+select:-moz-ui-invalid {
+    box-shadow: none !important;
+}
+
+.text-muted,
+.form-label,
+label {
+    color: var(--color-text-secondary) !important;
+}
+
+a {
+    color: var(--color-primary) !important;
+}
+
+a:hover {
+    color: var(--color-primary-dark) !important;
+}
+
+.btn-secondary,
+.btn-outline-secondary {
+    background: var(--color-bg-muted) !important;
+    color: var(--color-text-primary) !important;
+    border-color: var(--color-border) !important;
+}
+
+.border,
+.border-top,
+.border-bottom,
+hr {
+    border-color: var(--color-border) !important;
+}
+
+/* Bootstrap «светлые» утилиты: не оставлять светлый фон с наследованием светлых цветов текста */
+.bg-light,
+.bg-white {
+    background-color: var(--color-bg-muted) !important;
+    color: var(--color-text-primary) !important;
+}
+
+.alert.alert-info,
+.alert.alert-success,
+.alert.alert-warning,
+.alert.alert-danger,
+.alert.alert-primary {
+    background-color: var(--color-bg-muted) !important;
+    color: var(--color-text-primary) !important;
+    border-color: var(--color-border) !important;
+}
+
+.alert .alert-link {
+    color: var(--color-primary) !important;
+}
+
+.badge.bg-secondary {
+    background-color: var(--color-bg-muted) !important;
+    color: var(--color-text-primary) !important;
+    border: 1px solid var(--color-border);
+}
+
+.text-secondary {
+    color: var(--color-text-secondary) !important;
+}
+
+.list-group-item-action:hover,
+.list-group-item-action:focus {
+    background-color: var(--color-bg-muted) !important;
+    color: var(--color-text-primary) !important;
+}
+
+/* Карточки с классом bg-secondary от Bootstrap — гармония с тёмной палитрой */
+.card.bg-secondary {
+    background-color: var(--color-bg-card) !important;
+    color: var(--color-text-primary) !important;
+}

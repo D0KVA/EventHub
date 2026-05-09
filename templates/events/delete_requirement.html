@@ -1,0 +1,175 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Удаление требования - {{ event.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .delete-container {
+        max-width: 600px;
+        margin: 0 auto;
+    }
+    
+    .delete-card {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+    }
+    
+    .warning-icon {
+        font-size: 4rem;
+        color: #dc3545;
+        margin-bottom: 1rem;
+    }
+    
+    .requirement-info {
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 1rem;
+        margin: 1rem 0;
+    }
+    
+    .requirement-info h5 {
+        color: var(--text-primary);
+        margin-bottom: 0.5rem;
+    }
+    
+    .meta-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        margin-right: 0.5rem;
+        display: inline-block;
+    }
+    
+    .badge-required {
+        background: #dc3545;
+        color: white;
+    }
+    
+    .badge-optional {
+        background: #6c757d;
+        color: white;
+    }
+    
+    .badge-type {
+        background: var(--primary-color);
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Заголовок -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'events:detail' event.pk %}">{{ event.title }}</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'events:manage_requirements' event.pk %}">Требования к заявкам</a></li>
+                    <li class="breadcrumb-item active">Удаление</li>
+                </ol>
+            </nav>
+            <h1 class="mb-3">
+                <i class="bi bi-trash"></i> Удаление требования
+            </h1>
+        </div>
+    </div>
+
+    <!-- Карточка подтверждения -->
+    <div class="delete-card">
+        <div class="text-center mb-4">
+            <div class="warning-icon">
+                <i class="bi bi-exclamation-triangle"></i>
+            </div>
+            <h3>Вы уверены, что хотите удалить это требование?</h3>
+            <p class="text-muted">Это действие нельзя будет отменить</p>
+        </div>
+
+        <!-- Информация о требовании -->
+        <div class="requirement-info">
+            <h5>Информация о требовании</h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <strong>Название:</strong> {{ requirement.name }}<br>
+                    <strong>Тип:</strong> {{ requirement.get_requirement_type_display }}<br>
+                    <strong>Обязательное:</strong> 
+                    {% if requirement.is_required %}
+                        <span class="meta-badge badge-required">Обязательно</span>
+                    {% else %}
+                        <span class="meta-badge badge-optional">Необязательно</span>
+                    {% endif %}
+                </div>
+                <div class="col-md-6">
+                    <strong>Порядок:</strong> {{ requirement.order }}<br>
+                    <strong>Статус:</strong> {% if requirement.is_active %}Активно{% else %}Неактивно{% endif %}<br>
+                    <strong>Тип поля:</strong> 
+                    <span class="meta-badge badge-type">{{ requirement.get_requirement_type_display }}</span>
+                </div>
+            </div>
+            
+            {% if requirement.description %}
+                <div class="mt-3">
+                    <strong>Описание:</strong><br>
+                    {{ requirement.description }}
+                </div>
+            {% endif %}
+            
+            {% if requirement.options %}
+                <div class="mt-3">
+                    <strong>Варианты выбора:</strong><br>
+                    {% for option in requirement.options %}
+                        <span class="badge bg-secondary me-1">{{ option }}</span>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Предупреждения -->
+        <div class="alert alert-warning">
+            <i class="bi bi-info-circle"></i>
+            <strong>Внимание!</strong>
+            <ul class="mb-0 mt-2">
+                <li>Все данные, связанные с этим требованием, будут удалены</li>
+                <li>Участники больше не смогут заполнять это поле в заявках</li>
+                <li>Существующие данные заявок, связанные с этим требованием, также будут удалены</li>
+            </ul>
+        </div>
+
+        <!-- Форма подтверждения -->
+        <form method="post">
+            {% csrf_token %}
+            <div class="text-end">
+                <a href="{% url 'events:manage_requirements' event.pk %}" class="btn btn-secondary me-2">
+                    <i class="bi bi-x-circle"></i> Отмена
+                </a>
+                <button type="submit" class="btn btn-danger">
+                    <i class="bi bi-trash"></i> Удалить требование
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Дополнительная защита от случайного удаления
+    const deleteForm = document.querySelector('form');
+    const deleteButton = document.querySelector('button[type="submit"]');
+    
+    deleteButton.addEventListener('click', function(e) {
+        const confirmation = confirm('Вы действительно хотите удалить это требование? Это действие нельзя отменить.');
+        if (!confirmation) {
+            e.preventDefault();
+        }
+    });
+});
+</script>
+{% endblock %}

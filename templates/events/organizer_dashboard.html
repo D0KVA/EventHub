@@ -1,0 +1,133 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Панель организатора{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="bi bi-gear"></i> Панель организатора</h1>
+    <a href="{% url 'events:create' %}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Создать мероприятие
+    </a>
+</div>
+
+<!-- Статистика -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-secondary border-0">
+            <div class="card-body text-center">
+                <h3 class="text-primary">{{ total_events }}</h3>
+                <p class="text-muted">Всего мероприятий</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-secondary border-0">
+            <div class="card-body text-center">
+                <h3 class="text-success">{{ published_events }}</h3>
+                <p class="text-muted">Опубликовано</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-secondary border-0">
+            <div class="card-body text-center">
+                <h3 class="text-info">{{ ongoing_events }}</h3>
+                <p class="text-muted">Идёт сейчас</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-secondary border-0">
+            <div class="card-body text-center">
+                <h3 class="text-warning">{{ completed_events }}</h3>
+                <p class="text-muted">Завершено</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Последние мероприятия -->
+    <div class="col-md-8">
+        <div class="card bg-secondary border-0">
+            <div class="card-header">
+                <h5><i class="bi bi-calendar3"></i> Мои мероприятия</h5>
+            </div>
+            <div class="card-body">
+                {% for event in events %}
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                        <div>
+                            <h6 class="mb-1">{{ event.title }}</h6>
+                            <small class="text-muted">
+                                <i class="bi bi-calendar"></i> {{ event.start_date|date:"d.m.Y H:i" }}
+                                <span class="ms-2"><i class="bi bi-geo-alt"></i> {{ event.location }}</span>
+                            </small>
+                            <div class="mt-1">
+                                <span class="badge bg-{{ event.status|yesno:'primary,success,info,success,danger' }}">
+                                    {{ event.get_status_display }}
+                                </span>
+                                <small class="text-muted ms-2">
+                                    <i class="bi bi-people"></i> {{ event.current_participants }}/{{ event.max_participants }}
+                                </small>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'events:detail' event.pk %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{% url 'events:manage_applications' event.pk %}" class="btn btn-sm btn-outline-warning">
+                                <i class="bi bi-list-check"></i>
+                            </a>
+                            <a href="{% url 'events:edit' event.pk %}" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> У вас пока нет мероприятий.
+                        <a href="{% url 'events:create' %}" class="alert-link">Создайте первое мероприятие!</a>
+                    </div>
+                {% endfor %}
+                
+                {% if events %}
+                    <div class="text-center mt-3">
+                        <a href="#" class="btn btn-primary">Все мероприятия</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Последние заявки -->
+    <div class="col-md-4">
+        <div class="card bg-secondary border-0">
+            <div class="card-header">
+                <h5><i class="bi bi-person-plus"></i> Последние заявки</h5>
+            </div>
+            <div class="card-body">
+                {% for application in recent_applications %}
+                    <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                        <div>
+                            <h6 class="mb-1">{{ application.participant.get_full_name|default:application.participant.username }}</h6>
+                            <small class="text-muted">{{ application.event.title|truncatechars:20 }}</small>
+                            <div class="mt-1">
+                                <span class="badge bg-{{ application.status|yesno:'warning,success,danger,warning' }}">
+                                    {{ application.get_status_display }}
+                                </span>
+                            </div>
+                        </div>
+                        <small class="text-muted">
+                            {{ application.created_at|date:"d.m" }}
+                        </small>
+                    </div>
+                {% empty %}
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> Пока нет заявок
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

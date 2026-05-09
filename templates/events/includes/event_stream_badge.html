@@ -1,0 +1,11 @@
+{% if event.has_stream %}
+    {% if event.timer_state == 'during' %}
+        <span class="position-relative z-3 d-inline-block">
+        <a href="{% url 'events:detail' event.pk %}#stream" class="badge bg-danger text-white text-decoration-none stream-live-badge">
+            <i class="bi bi-broadcast-pin"></i> СМОТРЕТЬ ЭФИР
+        </a>
+        </span>
+    {% else %}
+        <span class="badge bg-secondary"><i class="bi bi-broadcast"></i> Будет трансляция</span>
+    {% endif %}
+{% endif %}

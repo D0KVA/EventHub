@@ -1,0 +1,13 @@
+{% if event.is_time_limited %}
+<div class="event-timer" data-start="{{ event.start_date|date:'c' }}" data-end="{{ event.end_date|date:'c' }}" data-time-limited="1">
+    <div class="timer-before text-primary" style="display: none;">
+        <i class="bi bi-hourglass-split"></i> Старт через: <span class="timer-value"></span>
+    </div>
+    <div class="timer-during text-danger" style="display: none;">
+        <span class="timer-dot"></span> ИДЁТ! До конца: <span class="timer-value"></span>
+    </div>
+    <div class="timer-after text-secondary" style="display: none;">
+        <i class="bi bi-check-circle"></i> Завершено
+    </div>
+</div>
+{% endif %}

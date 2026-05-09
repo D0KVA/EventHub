@@ -1,0 +1,269 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Редактирование требования - {{ event.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .edit-container {
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    
+    .form-section {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+    }
+    
+    .form-group {
+        margin-bottom: 1.5rem;
+    }
+    
+    .form-label {
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+        display: block;
+    }
+    
+    .help-text {
+        font-size: 0.875rem;
+        color: var(--text-muted);
+        margin-top: 0.25rem;
+    }
+    
+    .json-editor {
+        font-family: 'Courier New', monospace;
+        font-size: 0.875rem;
+    }
+    
+    .options-preview {
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 1rem;
+        margin-top: 0.5rem;
+    }
+    
+    .option-item {
+        padding: 0.25rem 0.5rem;
+        background: var(--bg-primary);
+        color: white;
+        border-radius: 4px;
+        margin: 0.25rem;
+        display: inline-block;
+    }
+    
+    .current-info {
+        background: var(--bg-tertiary);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 1rem;
+        margin-bottom: 2rem;
+    }
+    
+    .current-info h5 {
+        color: var(--text-primary);
+        margin-bottom: 0.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Заголовок -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'events:detail' event.pk %}">{{ event.title }}</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'events:manage_requirements' event.pk %}">Требования к заявкам</a></li>
+                    <li class="breadcrumb-item active">Редактирование</li>
+                </ol>
+            </nav>
+            <h1 class="mb-3">
+                <i class="bi bi-pencil"></i> Редактирование требования
+            </h1>
+        </div>
+    </div>
+
+    <!-- Текущая информация -->
+    <div class="current-info">
+        <h5>Текущая информация</h5>
+        <div class="row">
+            <div class="col-md-6">
+                <strong>Название:</strong> {{ requirement.name }}<br>
+                <strong>Тип:</strong> {{ requirement.get_requirement_type_display }}<br>
+                <strong>Обязательное:</strong> {% if requirement.is_required %}Да{% else %}Нет{% endif %}
+            </div>
+            <div class="col-md-6">
+                <strong>Порядок:</strong> {{ requirement.order }}<br>
+                <strong>Статус:</strong> {% if requirement.is_active %}Активно{% else %}Неактивно{% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Форма редактирования -->
+    <div class="form-section">
+        <form method="post">
+            {% csrf_token %}
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="{{ form.name.id_for_label }}" class="form-label">Название требования *</label>
+                        {{ form.name }}
+                        <div class="help-text">Например: "ФИО участника", "Контактный телефон", "Опыт работы"</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="{{ form.requirement_type.id_for_label }}" class="form-label">Тип поля *</label>
+                        {{ form.requirement_type }}
+                        <div class="help-text">Выберите тип поля для ввода данных</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="form-group">
+                        <label for="{{ form.description.id_for_label }}" class="form-label">Описание</label>
+                        {{ form.description }}
+                        <div class="help-text">Подробное описание требования (необязательно)</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <div class="form-check">
+                            {{ form.is_required }}
+                            <label class="form-check-label" for="{{ form.is_required.id_for_label }}">
+                                Обязательное поле
+                            </label>
+                        </div>
+                        <div class="help-text">Участник должен будет обязан заполнить это поле</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label for="{{ form.default_value.id_for_label }}" class="form-label">Значение по умолчанию</label>
+                        {{ form.default_value }}
+                        <div class="help-text">Будет подставлено автоматически</div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group">
+                        <label for="{{ form.order.id_for_label }}" class="form-label">Порядок отображения</label>
+                        {{ form.order }}
+                        <div class="help-text">Чем меньше число, тем выше в списке</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="{{ form.validation_rules.id_for_label }}" class="form-label">Правила валидации</label>
+                        {{ form.validation_rules }}
+                        <div class="help-text">JSON формат. Например: {"min_length": 5, "max_length": 100}</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="{{ form.options.id_for_label }}" class="form-label">Варианты выбора</label>
+                        {{ form.options }}
+                        <div class="help-text">Для полей "Выбор одного варианта" и "Выпадающий список". Каждый вариант с новой строки.</div>
+                        
+                        {% if requirement.options %}
+                            <div class="options-preview mt-2">
+                                <strong>Текущие варианты:</strong>
+                                {% for option in requirement.options %}
+                                    <span class="option-item">{{ option }}</span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-end">
+                <a href="{% url 'events:manage_requirements' event.pk %}" class="btn btn-secondary me-2">
+                    <i class="bi bi-arrow-left"></i> Назад
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-circle"></i> Сохранить изменения
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Динамическое отображение полей в зависимости от типа
+    const typeSelect = document.getElementById('{{ form.requirement_type.id_for_label }}');
+    const optionsField = document.querySelector('#{{ form.options.id_for_label }}');
+    const validationRulesField = document.querySelector('#{{ form.validation_rules.id_for_label }}');
+    
+    function updateFieldVisibility() {
+        const selectedType = typeSelect.value;
+        
+        // Скрываем все дополнительные поля
+        optionsField.closest('.form-group').style.display = 'none';
+        validationRulesField.closest('.form-group').style.display = 'none';
+        
+        // Показываем нужные поля
+        if (selectedType === 'radio' || selectedType === 'select') {
+            optionsField.closest('.form-group').style.display = 'block';
+        }
+        
+        if (selectedType !== 'checkbox' && selectedType !== 'file') {
+            validationRulesField.closest('.form-group').style.display = 'block';
+        }
+    }
+    
+    typeSelect.addEventListener('change', updateFieldVisibility);
+    
+    // Инициализация при загрузке
+    updateFieldVisibility();
+    
+    // Предпросмотр вариантов выбора
+    optionsField.addEventListener('input', function() {
+        const optionsText = this.value;
+        const preview = this.closest('.form-group').querySelector('.options-preview');
+        
+        if (preview) {
+            preview.innerHTML = '';
+            const options = optionsText.split('\n').filter(opt => opt.trim());
+            
+            options.forEach(option => {
+                const span = document.createElement('span');
+                span.className = 'option-item';
+                span.textContent = option.trim();
+                preview.appendChild(span);
+            });
+        }
+    });
+    
+    // Валидация JSON
+    validationRulesField.addEventListener('blur', function() {
+        try {
+            if (this.value.trim()) {
+                JSON.parse(this.value);
+                this.classList.remove('is-invalid');
+                this.classList.add('is-valid');
+            }
+        } catch (e) {
+            this.classList.remove('is-valid');
+            this.classList.add('is-invalid');
+        }
+    });
+});
+</script>
+{% endblock %}

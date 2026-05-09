@@ -1,0 +1,498 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Календарь мероприятий{% endblock %}
+
+{% block extra_css %}
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css" rel="stylesheet">
+<style>
+#calendar {
+    background: var(--bg-secondary);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+.fc-theme-standard .fc-scrollgrid {
+    border-color: var(--border);
+}
+
+.fc-theme-standard th,
+.fc-theme-standard td {
+    border-color: var(--border);
+}
+
+.fc-theme-standard .fc-daygrid-day.fc-day-today {
+    background-color: rgba(74, 158, 255, 0.1);
+}
+
+.fc-theme-standard .fc-daygrid-day-number {
+    color: var(--text-primary);
+}
+
+.fc-theme-standard .fc-col-header-cell {
+    background-color: var(--bg-tertiary);
+    color: var(--text-primary);
+}
+
+.fc-theme-standard .fc-event-title {
+    color: white;
+}
+
+.fc-theme-standard .fc-event {
+    border: none;
+    border-radius: 4px;
+}
+
+.calendar-sidebar {
+    background: var(--bg-secondary);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+.calendar-item {
+    display: flex;
+    align-items: center;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.calendar-item:hover {
+    background: var(--bg-tertiary);
+    transform: translateX(5px);
+}
+
+.calendar-item.active {
+    background: var(--bg-tertiary);
+    border-left: 3px solid var(--accent);
+}
+
+.calendar-color {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    margin-right: 10px;
+    border: 2px solid var(--border);
+}
+
+.calendar-actions {
+    display: flex;
+    gap: 5px;
+    margin-left: auto;
+}
+
+.calendar-actions .btn {
+    padding: 2px 8px;
+    font-size: 12px;
+}
+
+.upcoming-events {
+    background: var(--bg-secondary);
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+.upcoming-event {
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    background: var(--bg-tertiary);
+    border-left: 4px solid var(--accent);
+    transition: all 0.3s ease;
+}
+
+.upcoming-event:hover {
+    transform: translateX(5px);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+.upcoming-event-time {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.upcoming-event-title {
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 5px 0;
+}
+
+.upcoming-event-calendar {
+    color: var(--accent);
+    font-size: 0.85rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Боковая панель -->
+        <div class="col-md-3">
+            <div class="calendar-sidebar mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5><i class="bi bi-calendar3"></i> Календари</h5>
+                    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#createCalendarModal">
+                        <i class="bi bi-plus"></i>
+                    </button>
+                </div>
+                
+                <div id="calendarList">
+                    {% for calendar in calendars %}
+                        <div class="calendar-item" data-calendar-id="{{ calendar.id }}">
+                            <div class="calendar-color" style="background-color: {{ calendar.color }}"></div>
+                            <div class="flex-grow-1">
+                                <div>{{ calendar.name }}</div>
+                                <small class="text-muted">{{ calendar.owner.username }}</small>
+                            </div>
+                            <div class="calendar-actions">
+                                {% if calendar.owner == user %}
+                                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="editCalendar({{ calendar.id }})">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="deleteCalendar({{ calendar.id }})">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <!-- Предстоящие события -->
+            <div class="upcoming-events">
+                <h5><i class="bi bi-clock"></i> Предстоящие события</h5>
+                <div id="upcomingEventsList">
+                    <!-- Будет заполнено через AJAX -->
+                </div>
+            </div>
+        </div>
+        
+        <!-- Календарь -->
+        <div class="col-md-9">
+            <div class="card bg-secondary border-0">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5><i class="bi bi-calendar-week"></i> Календарь мероприятий</h5>
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-outline-primary btn-sm" onclick="refreshCalendar()">
+                                <i class="bi bi-arrow-clockwise"></i> Обновить
+                            </button>
+                            <button type="button" class="btn btn-outline-success btn-sm" onclick="syncEvents()">
+                                <i class="bi bi-cloud-arrow-down"></i> Синхронизировать
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="calendar"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно создания календаря -->
+<div class="modal fade" id="createCalendarModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content bg-secondary">
+            <div class="modal-header">
+                <h5 class="modal-title">Создать календарь</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="createCalendarForm">
+                    <div class="mb-3">
+                        <label class="form-label">Название</label>
+                        <input type="text" class="form-control" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Цвет</label>
+                        <input type="color" class="form-control" name="color" value="#4a9eff">
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="is_public" id="isPublic">
+                            <label class="form-check-label" for="isPublic">
+                                Публичный календарь
+                            </label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-primary" onclick="createCalendar()">Создать</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно добавления события в календарь -->
+<div class="modal fade" id="addToCalendarModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content bg-secondary">
+            <div class="modal-header">
+                <h5 class="modal-title">Добавить в календарь</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addToCalendarForm">
+                    <input type="hidden" name="event_id" id="eventId">
+                    <div class="mb-3">
+                        <label class="form-label">Календарь</label>
+                        <select class="form-control" name="calendar_id" id="calendarSelect" required>
+                            <!-- Будет заполнено через JavaScript -->
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-primary" onclick="addToCalendar()">Добавить</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/locales/ru.js"></script>
+<script>
+let calendar;
+let eventsData = {{ events_json|safe }};
+
+document.addEventListener('DOMContentLoaded', function() {
+    initializeCalendar();
+    loadUpcomingEvents();
+    updateCalendarSelect();
+});
+
+function initializeCalendar() {
+    const calendarEl = document.getElementById('calendar');
+    calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        locale: 'ru',
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek'
+        },
+        events: eventsData,
+        eventClick: function(info) {
+            window.location.href = info.event.url;
+        },
+        eventDrop: function(info) {
+            updateEventTime(info.event.id, info.event.start, info.event.end);
+        },
+        eventResize: function(info) {
+            updateEventTime(info.event.id, info.event.start, info.event.end);
+        },
+        dateClick: function(info) {
+            // Можно добавить логику для создания нового события
+        },
+        height: 'auto',
+        themeSystem: 'bootstrap5'
+    });
+    
+    calendar.render();
+}
+
+function refreshCalendar() {
+    fetch('/calendar/api/calendars/')
+        .then(response => response.json())
+        .then(data => {
+            // Обновляем список календарей
+            updateCalendarList(data.calendars);
+            // Перезагружаем события
+            calendar.refetchEvents();
+        });
+}
+
+function syncEvents() {
+    // Синхронизация событий с мероприятиями
+    fetch('/calendar/sync-events/', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            calendar.refetchEvents();
+            showMessage('События синхронизированы', 'success');
+        }
+    });
+}
+
+function createCalendar() {
+    const form = document.getElementById('createCalendarForm');
+    const formData = new FormData(form);
+    
+    fetch('/calendar/create/', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('createCalendarModal'));
+            modal.hide();
+            form.reset();
+            refreshCalendar();
+            showMessage('Календарь создан', 'success');
+        } else {
+            showMessage('Ошибка: ' + JSON.stringify(data.errors), 'danger');
+        }
+    });
+}
+
+function editCalendar(id) {
+    // Логика редактирования календаря
+    window.location.href = `/calendar/${id}/edit/`;
+}
+
+function deleteCalendar(id) {
+    if (confirm('Вы уверены, что хотите удалить этот календарь?')) {
+        fetch(`/calendar/${id}/delete/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                refreshCalendar();
+                showMessage('Календарь удален', 'success');
+            }
+        });
+    }
+}
+
+function addToCalendar() {
+    const form = document.getElementById('addToCalendarForm');
+    const formData = new FormData(form);
+    
+    const eventId = formData.get('event_id');
+    const calendarId = formData.get('calendar_id');
+    
+    fetch(`/calendar/add-event/${eventId}/${calendarId}/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            const modal = bootstrap.Modal.getInstance(document.getElementById('addToCalendarModal'));
+            modal.hide();
+            calendar.refetchEvents();
+            showMessage('Событие добавлено в календарь', 'success');
+        } else {
+            showMessage('Ошибка: ' + data.error, 'danger');
+        }
+    });
+}
+
+function showAddToCalendarModal(eventId) {
+    document.getElementById('eventId').value = eventId;
+    updateCalendarSelect();
+    const modal = new bootstrap.Modal(document.getElementById('addToCalendarModal'));
+    modal.show();
+}
+
+function updateCalendarSelect() {
+    const select = document.getElementById('calendarSelect');
+    select.innerHTML = '';
+    
+    document.querySelectorAll('.calendar-item').forEach(item => {
+        const id = item.dataset.calendarId;
+        const name = item.querySelector('div').textContent;
+        const option = document.createElement('option');
+        option.value = id;
+        option.textContent = name;
+        select.appendChild(option);
+    });
+}
+
+function updateCalendarList(calendars) {
+    const list = document.getElementById('calendarList');
+    list.innerHTML = '';
+    
+    calendars.forEach(calendar => {
+        const item = document.createElement('div');
+        item.className = 'calendar-item';
+        item.dataset.calendarId = calendar.id;
+        item.innerHTML = `
+            <div class="calendar-color" style="background-color: ${calendar.color}"></div>
+            <div class="flex-grow-1">
+                <div>${calendar.name}</div>
+                <small class="text-muted">${calendar.owner__username}</small>
+            </div>
+        `;
+        list.appendChild(item);
+    });
+}
+
+function loadUpcomingEvents() {
+    fetch('/calendar/upcoming/')
+        .then(response => response.text())
+        .then(html => {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(html, 'text/html');
+            const upcomingList = doc.getElementById('upcomingEventsList');
+            if (upcomingList) {
+                document.getElementById('upcomingEventsList').innerHTML = upcomingList.innerHTML;
+            }
+        });
+}
+
+function updateEventTime(eventId, startTime, endTime) {
+    // Логика обновления времени события
+    console.log('Updating event time:', eventId, startTime, endTime);
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function showMessage(message, type) {
+    // Создаем временное сообщение
+    const alert = document.createElement('div');
+    alert.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+    alert.style.cssText = 'top: 20px; right: 20px; z-index: 9999;';
+    alert.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.body.appendChild(alert);
+    
+    setTimeout(() => {
+        alert.remove();
+    }, 5000);
+}
+</script>
+{% endblock %}

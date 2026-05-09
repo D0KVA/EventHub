@@ -1,0 +1,233 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Управление заявками - {{ event.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1><i class="bi bi-list-check"></i> Управление заявками</h1>
+        <p class="text-muted">Мероприятие: {{ event.title }}</p>
+    </div>
+    <div>
+        {% if event.has_certificate %}
+            <a href="{% url 'certificates:builder' event.pk %}" class="btn btn-warning me-2">
+                <i class="bi bi-brush"></i> Редактировать шаблон
+            </a>
+            <a href="{% url 'certificates:event_certificates' event.pk %}" class="btn btn-info me-2">
+                <i class="bi bi-award"></i> Сертификаты
+            </a>
+        {% else %}
+            <a href="{% url 'certificates:builder' event.pk %}" class="btn btn-success me-2">
+                <i class="bi bi-plus-circle"></i> Создать шаблон сертификата
+            </a>
+        {% endif %}
+        <a href="{% url 'events:detail' event.pk %}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> К мероприятию
+        </a>
+    </div>
+</div>
+
+<!-- Статистика -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-secondary border-0">
+            <div class="card-body text-center">
+                <h3 class="text-primary">{{ applications|length }}</h3>
+                <p class="text-muted">Всего заявок</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-secondary border-0">
+            <div class="card-body text-center">
+                <h3 class="text-warning">{{ applications|length|add:"-"|add:accepted_applications|add:"-"|add:rejected_applications }}</h3>
+                <p class="text-muted">Ожидают рассмотрения</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-secondary border-0">
+            <div class="card-body text-center">
+                <h3 class="text-success">{{ accepted_applications }}</h3>
+                <p class="text-muted">Принято</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-secondary border-0">
+            <div class="card-body text-center">
+                <h3 class="text-danger">{{ rejected_applications }}</h3>
+                <p class="text-muted">Отклонено</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Фильтры -->
+<div class="card bg-secondary border-0 mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                <label class="form-label">Фильтр по статусу</label>
+                <select class="form-control" id="statusFilter" onchange="filterApplications()">
+                    <option value="">Все статусы</option>
+                    <option value="pending">Ожидают рассмотрения</option>
+                    <option value="accepted">Приняты</option>
+                    <option value="rejected">Отклонены</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Поиск</label>
+                <input type="text" class="form-control" id="searchFilter" placeholder="Поиск по имени или email" onkeyup="filterApplications()">
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <button type="button" class="btn btn-primary" onclick="filterApplications()">
+                    <i class="bi bi-search"></i> Применить фильтры
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Список заявок -->
+<div class="card bg-secondary border-0">
+    <div class="card-header">
+        <h5><i class="bi bi-person-plus"></i> Список заявок</h5>
+    </div>
+    <div class="card-body">
+        {% if applications %}
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Участник</th>
+                            <th>Email</th>
+                            <th>Телефон</th>
+                            <th>Комментарий</th>
+                            <th>Статус</th>
+                            <th>Дата подачи</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="applicationsTable">
+                        {% for application in applications %}
+                            <tr data-status="{{ application.status }}" 
+                                data-name="{{ application.participant.get_full_name|default:application.participant.username }}"
+                                data-email="{{ application.participant.email }}">
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        {% if application.participant.avatar %}
+                                            <img src="{{ application.participant.avatar.url }}" alt="Аватар" class="rounded-circle me-2" style="width: 40px; height: 40px; object-fit: cover;">
+                                        {% else %}
+                                            <div class="rounded-circle bg-tertiary d-flex align-items-center justify-content-center me-2" style="width: 40px; height: 40px;">
+                                                <i class="bi bi-person-fill text-white"></i>
+                                            </div>
+                                        {% endif %}
+                                        <div>
+                                            <strong>{{ application.participant.get_full_name|default:application.participant.username }}</strong>
+                                            <br>
+                                            <small class="text-muted">{{ application.participant.get_role_display }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>{{ application.participant.email }}</td>
+                                <td>{{ application.participant.phone|default:'-' }}</td>
+                                <td>{{ application.comment|default:'-'|truncatewords:10 }}</td>
+                                <td>
+                                    <span class="badge bg-{{ application.status|yesno:'warning,success,danger,warning' }}">
+                                        {{ application.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>{{ application.created_at|date:"d.m.Y H:i" }}</td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        {% if application.status == 'pending' %}
+                                            <form method="post" style="display: inline;">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="application_id" value="{{ application.pk }}">
+                                                <input type="hidden" name="action" value="accept">
+                                                <button type="submit" class="btn btn-sm btn-success" title="Принять">
+                                                    <i class="bi bi-check-circle"></i>
+                                                </button>
+                                            </form>
+                                            <form method="post" style="display: inline;">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="application_id" value="{{ application.pk }}">
+                                                <input type="hidden" name="action" value="reject">
+                                                <button type="submit" class="btn btn-sm btn-danger" title="Отклонить">
+                                                    <i class="bi bi-x-circle"></i>
+                                                </button>
+                                            </form>
+                                        {% endif %}
+                                        
+                                        {% if application.status == 'accepted' and event.has_certificate %}
+                                            <form method="post" style="display: inline;">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="application_id" value="{{ application.pk }}">
+                                                <input type="hidden" name="action" value="generate_certificate">
+                                                <button type="submit" class="btn btn-sm btn-primary" title="Сгенерировать сертификат">
+                                                    <i class="bi bi-award"></i>
+                                                </button>
+                                            </form>
+                                        {% endif %}
+                                        
+                                        <a href="mailto:{{ application.participant.email }}" class="btn btn-sm btn-outline-info" title="Отправить email">
+                                            <i class="bi bi-envelope"></i>
+                                        </a>
+                                        {% if application.status != 'pending' %}
+                                            <a href="{% url 'events:application_chat' application.pk %}" class="btn btn-sm btn-outline-primary" title="Чат по заявке">
+                                                <i class="bi bi-chat-dots"></i>
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> 
+                Пока нет заявок на это мероприятие.
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function filterApplications() {
+    const statusFilter = document.getElementById('statusFilter').value;
+    const searchFilter = document.getElementById('searchFilter').value.toLowerCase();
+    const rows = document.querySelectorAll('#applicationsTable tr');
+    
+    rows.forEach(row => {
+        const status = row.dataset.status;
+        const name = row.dataset.name.toLowerCase();
+        const email = row.dataset.email.toLowerCase();
+        
+        const statusMatch = !statusFilter || status === statusFilter;
+        const searchMatch = !searchFilter || name.includes(searchFilter) || email.includes(searchFilter);
+        
+        row.style.display = statusMatch && searchMatch ? '' : 'none';
+    });
+}
+
+// Обработка формы генерации сертификата
+document.addEventListener('DOMContentLoaded', function() {
+    const forms = document.querySelectorAll('form');
+    forms.forEach(form => {
+        form.addEventListener('submit', function(e) {
+            const action = form.querySelector('input[name="action"]');
+            if (action && action.value === 'generate_certificate') {
+                e.preventDefault();
+                
+                // Перенаправляем на страницу генерации сертификата
+                const applicationId = form.querySelector('input[name="application_id"]').value;
+                window.location.href = `/certificates/generate/${applicationId}/`;
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

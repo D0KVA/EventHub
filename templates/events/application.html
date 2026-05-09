@@ -1,0 +1,84 @@
+{% extends 'base/base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Подача заявки на мероприятие{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card fade-in">
+            <div class="card-header">
+                <h4><i class="bi bi-send"></i> Подача заявки на мероприятие</h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info mb-4">
+                    <h5>{{ event.title }}</h5>
+                    <p class="mb-1"><i class="bi bi-calendar"></i> {{ event.start_date|date:"d.m.Y H:i" }}</p>
+                    <p class="mb-1"><i class="bi bi-geo-alt"></i> {{ event.location|default:"—" }}</p>
+                    <p class="mb-0"><i class="bi bi-people"></i> Осталось мест: {{ event.max_participants|add:"-"|add:event.current_participants }} из {{ event.max_participants }}</p>
+                </div>
+                
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    {% if ticket_types|length > 1 %}
+                    <div class="mb-4">
+                        <label class="form-label">Тип участия <span class="text-danger">*</span></label>
+                        <select name="ticket_type" class="form-control" required id="id_ticket_type">
+                            <option value="">Выберите тип участия</option>
+                            {% for tt in ticket_types %}
+                                <option value="{{ tt }}">{{ tt }}</option>
+                            {% endfor %}
+                        </select>
+                        <p class="form-text">Выберите тип участия, затем заполните анкету ниже.</p>
+                    </div>
+                    {% elif ticket_types %}
+                    <input type="hidden" name="ticket_type" value="{{ ticket_types.0 }}">
+                    {% endif %}
+                    
+                    {% if has_requirements and form.dynamic_form %}
+                    <div class="mb-4 requirement-fields">
+                        <h5 class="mb-3">Анкета участника</h5>
+                        {% for field in form.dynamic_form %}
+                            <div class="mb-3">
+                                <label for="{{ field.id_for_label }}" class="form-label">
+                                    {{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}
+                                    {% if field.help_text %}
+                                        <button
+                                            type="button"
+                                            class="btn btn-sm btn-link p-0 ms-1 align-baseline"
+                                            data-bs-toggle="popover"
+                                            data-bs-title="Подсказка"
+                                            data-bs-content="{{ field.help_text|escape }}"
+                                            aria-label="Подсказка"
+                                        >
+                                            <i class="bi bi-question-circle"></i>
+                                        </button>
+                                    {% endif %}
+                                </label>
+                                {{ field }}
+                                {% if field.errors %}<div class="invalid-feedback d-block">{{ field.errors }}</div>{% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mb-4">
+                        <label for="{{ form.comment.id_for_label }}" class="form-label">{{ form.comment.label }}</label>
+                        {{ form.comment }}
+                        {% if form.comment.errors %}<div class="invalid-feedback d-block">{{ form.comment.errors }}</div>{% endif %}
+                    </div>
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-3">
+                        <a href="{% url 'events:detail' event.pk %}" class="btn btn-secondary me-md-2">
+                            <i class="bi bi-arrow-left"></i> Отмена
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send"></i> Подать заявку
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

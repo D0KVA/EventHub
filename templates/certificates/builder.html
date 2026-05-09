@@ -1,0 +1,1200 @@
+{% extends 'base/base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+{% load form_tags %}
+
+{% block title %}Конструктор сертификатов{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Основные стили конструктора */
+.builder-container {
+    background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+    min-height: 100vh;
+    padding: 2rem 0;
+}
+
+.builder-header {
+    background: linear-gradient(135deg, var(--primary-color, #3B82F6) 0%, var(--primary-dark, #2563EB) 100%);
+    color: #ffffff !important;
+    padding: 2rem 0;
+    margin-bottom: 2rem;
+    border-radius: 1rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.builder-header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+    animation: pulse 4s ease-in-out infinite;
+}
+
+.builder-header h1,
+.builder-header .lead {
+    position: relative;
+    z-index: 1;
+    color: #ffffff !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+
+.builder-header h1 {
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.builder-header h1 .bi,
+.builder-header .lead .bi {
+    color: #ffffff !important;
+}
+
+.builder-header p.lead {
+    opacity: 0.95;
+    margin-bottom: 0;
+}
+
+/* Блок «Проверить» + название мероприятия */
+.verify-event-block {
+    position: relative;
+    z-index: 1;
+    background: rgba(255, 255, 255, 0.15);
+    padding: 0.75rem 1.25rem;
+    border-radius: 0.5rem;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+.verify-label {
+    font-weight: 600;
+    opacity: 0.95;
+}
+.verify-sep {
+    opacity: 0.7;
+}
+.event-full-title {
+    font-weight: 500;
+    opacity: 0.95;
+}
+
+/* Холст сертификата */
+.certificate-canvas {
+    border: 3px solid #e2e8f0;
+    background: white;
+    position: relative;
+    overflow: hidden;
+    margin: 0 auto;
+    border-radius: 0.75rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    transition: box-shadow 0.3s ease;
+}
+
+.certificate-canvas:focus-within {
+    box-shadow: 0 15px 40px rgba(37, 99, 235, 0.15);
+    border-color: var(--primary-color);
+}
+
+/* Текстовые элементы */
+.text-element {
+    position: absolute;
+    cursor: move;
+    padding: 8px 12px;
+    border: 2px solid transparent;
+    min-width: 120px;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.8);
+    border-radius: 0.5rem;
+    font-family: Arial, sans-serif;
+    transition: all 0.2s ease;
+    backdrop-filter: blur(5px);
+}
+
+.text-element:hover {
+    border-color: var(--primary-color);
+    background: rgba(255, 255, 255, 0.95);
+}
+
+.text-element.selected {
+    border-color: var(--primary-color);
+    background: rgba(37, 99, 235, 0.1);
+    box-shadow: 0 4px 15px rgba(37, 99, 235, 0.2);
+}
+
+.text-element.dragging {
+    opacity: 0.7;
+    cursor: grabbing;
+    z-index: 1000;
+}
+
+/* Место для фото */
+.photo-placeholder {
+    position: absolute;
+    border: 3px dashed var(--warning-color);
+    background: rgba(255, 193, 7, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: var(--warning-color);
+    border-radius: 0.5rem;
+    transition: all 0.3s ease;
+}
+
+.photo-placeholder:hover {
+    background: rgba(255, 193, 7, 0.2);
+}
+
+/* Панель управления */
+.controls-panel {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 1rem;
+    padding: 2rem;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    height: fit-content;
+    position: sticky;
+    top: 2rem;
+}
+
+.controls-section {
+    margin-bottom: 2rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.controls-section:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+
+.controls-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.controls-title i {
+    color: var(--primary-color);
+}
+
+/* Кнопки — под общую стилистику, всегда контрастные */
+.btn-builder {
+    background: linear-gradient(135deg, var(--primary-color, #3B82F6) 0%, var(--primary-dark, #2563EB) 100%) !important;
+    border: none !important;
+    color: #fff !important;
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.5rem;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    text-decoration: none;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+}
+
+.btn-builder:hover {
+    filter: brightness(1.1);
+    color: #fff !important;
+    text-decoration: none;
+}
+
+.btn-secondary {
+    background: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+    border: none;
+    color: white;
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.5rem;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.btn-secondary:hover {
+    filter: brightness(1.1);
+    color: white;
+}
+
+.btn-success {
+    background: linear-gradient(135deg, var(--success-color) 0%, #059669 100%);
+    border: none;
+    color: white;
+    padding: 0.75rem 1.5rem;
+    border-radius: 0.5rem;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.btn-success:hover {
+    filter: brightness(1.1);
+    color: white;
+}
+
+/* Формы */
+.form-control:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.25);
+    outline: none;
+}
+
+.form-select:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.25);
+    outline: none;
+}
+
+/* Карточки настроек */
+.setting-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    padding: 1rem;
+    margin-bottom: 1rem;
+}
+
+.setting-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 0.5rem;
+}
+
+/* Предустановленные элементы */
+.preset-elements {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+.preset-element {
+    background: white;
+    border: 2px solid #e2e8f0;
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-size: 0.875rem;
+}
+
+.preset-element:hover {
+    border-color: var(--primary-color);
+    background: rgba(37, 99, 235, 0.05);
+}
+
+/* Цветовая палитра */
+.color-palette {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-top: 0.5rem;
+}
+
+.color-option {
+    width: 32px;
+    height: 32px;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.2s ease;
+}
+
+.color-option:hover {
+    border-color: #333;
+}
+
+.color-option.selected {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+}
+
+/* Размеры шрифта */
+.font-size-options {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.font-size-option {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-size: 0.875rem;
+}
+
+.font-size-option:hover {
+    border-color: var(--primary-color);
+    background: rgba(37, 99, 235, 0.05);
+}
+
+.font-size-option.selected {
+    background: var(--primary-color);
+    color: white;
+    border-color: var(--primary-color);
+}
+
+/* Информационные панели */
+.info-panel {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.1) 0%, rgba(37, 99, 235, 0.05) 100%);
+    border: 1px solid rgba(37, 99, 235, 0.2);
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.info-panel h5 {
+    color: var(--primary-color);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.info-panel ul {
+    margin-bottom: 0;
+    padding-left: 1.5rem;
+}
+
+.info-panel li {
+    margin-bottom: 0.5rem;
+    color: var(--text-secondary);
+}
+
+.recipient-data-panel .recipient-placeholders {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0.5rem 1.5rem;
+    margin-bottom: 0.5rem;
+}
+.recipient-data-panel .placeholder-item {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+}
+.recipient-data-panel .placeholder-item code {
+    background: rgba(0,0,0,0.08);
+    padding: 0.15rem 0.4rem;
+    border-radius: 0.25rem;
+    font-size: 0.9em;
+}
+
+/* Блок проверки */
+.check-panel .check-list {
+    list-style: none;
+    padding-left: 0;
+}
+.check-panel .check-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    color: var(--text-secondary);
+}
+.check-panel .check-list li i {
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+.check-panel .check-list li.ok i {
+    color: var(--success-color, #059669);
+}
+.check-panel .check-list li.ok i.bi-circle { display: none; }
+.check-panel .check-list li.ok i.bi-check-circle-fill { display: inline; }
+.check-panel .check-list li i.bi-check-circle-fill { display: none; }
+.check-panel .check-list li.ok {
+    color: var(--text-primary);
+}
+
+/* Анимации */
+@keyframes pulse {
+    0%, 100% {
+        transform: scale(1);
+        opacity: 0.5;
+    }
+    50% {
+        transform: scale(1.1);
+        opacity: 0.3;
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.fade-in {
+    animation: fadeIn 0.6s ease-out;
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
+    .builder-header {
+        padding: 1.5rem 0;
+        margin-bottom: 1.5rem;
+    }
+    
+    .builder-header h1 {
+        font-size: 1.5rem;
+    }
+    
+    .controls-panel {
+        position: static;
+        margin-top: 2rem;
+    }
+    
+    .certificate-canvas {
+        max-width: 100%;
+    }
+    
+    .preset-elements {
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="builder-container" id="builderContainer" data-has-image="{% if template and template.background_image %}1{% endif %}" data-saved="{% if template and template.pk %}1{% endif %}">
+    <!-- Заголовок -->
+    <div class="builder-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1>
+                        <i class="bi bi-brush"></i> 
+                        Конструктор сертификатов
+                    </h1>
+                    <p class="lead mb-0">
+                        <i class="bi bi-palette"></i> 
+                        Создайте профессиональный шаблон сертификата
+                        {% if event %}для мероприятия "{{ event.title }}"{% endif %}
+                    </p>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <a href="{% if event %}{% url 'events:detail' event.pk %}{% else %}{% url 'certificates:list' %}{% endif %}" class="btn btn-light">
+                        <i class="bi bi-arrow-left"></i> Вернуться
+                    </a>
+                </div>
+            </div>
+            <!-- Блок «Проверить» + полное название мероприятия -->
+            {% if event %}
+            <div class="row mt-3">
+                <div class="col-12">
+                    <div class="verify-event-block">
+                        <span class="verify-label"><i class="bi bi-shield-check"></i> Проверить сертификат</span>
+                        <span class="verify-sep">|</span>
+                        <span class="event-full-title">{{ event.title }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="container">
+        <!-- Информационная панель -->
+        <div class="info-panel fade-in">
+            <h5>
+                <i class="bi bi-lightbulb"></i> 
+                Как использовать конструктор
+            </h5>
+            <ul>
+                <li>Добавьте текстовые элементы, перетаскивая их на холст</li>
+                <li>Настройте размер, цвет и положение каждого элемента</li>
+                <li>Загрузите фоновое изображение для сертификата (выбор организатора)</li>
+                <li>Добавьте место для фото участника (опционально)</li>
+                <li>Сохраните шаблон для генерации сертификатов</li>
+            </ul>
+        </div>
+
+        <!-- Проверка: чего не хватает для предпросмотра -->
+        <div class="info-panel fade-in check-panel" id="checkPanel">
+            <h5>
+                <i class="bi bi-clipboard-check"></i> 
+                Проверка перед предпросмотром
+            </h5>
+            <p class="mb-2 small text-muted">Чтобы открыть предпросмотр PDF и выдавать сертификаты, нужно:</p>
+            <ul class="check-list mb-0" id="checkList">
+                <li id="check-image">
+                    <i class="bi bi-circle"></i><i class="bi bi-check-circle-fill"></i>
+                    <span>Загружено фоновое изображение</span>
+                </li>
+                <li id="check-text">
+                    <i class="bi bi-circle"></i><i class="bi bi-check-circle-fill"></i>
+                    <span>Добавлен хотя бы один текстовый элемент</span>
+                </li>
+                <li id="check-saved">
+                    <i class="bi bi-circle"></i><i class="bi bi-check-circle-fill"></i>
+                    <span>Шаблон сохранён (кнопка «Сохранить шаблон»)</span>
+                </li>
+            </ul>
+            <p class="mt-2 mb-0 small text-muted">После сохранения появится кнопка «Предпросмотр PDF» — по ней откроется PDF с примером сертификата.</p>
+        </div>
+
+        <!-- Данные получателя: подстановки в тексте -->
+        <div class="info-panel fade-in recipient-data-panel">
+            <h5>
+                <i class="bi bi-person-vcard"></i> 
+                Данные того, кому выдаётся сертификат
+            </h5>
+            <p class="mb-2">В тексте на сертификате можно использовать подстановки — они заменятся на реальные данные при выдаче:</p>
+            <div class="recipient-placeholders">
+                <div class="placeholder-item"><code>{name}</code> — ФИО получателя</div>
+                <div class="placeholder-item"><code>{event_name}</code> — название мероприятия</div>
+                <div class="placeholder-item"><code>{event_date}</code> — дата мероприятия</div>
+                <div class="placeholder-item"><code>{certificate_number}</code> — номер сертификата</div>
+            </div>
+            <p class="mb-0 mt-2 small text-muted">Например: «Настоящим подтверждается, что <strong>{name}</strong> принял(а) участие в мероприятии «<strong>{event_name}</strong>» {event_date}. Номер сертификата: {certificate_number}.»</p>
+        </div>
+        
+        <div class="row">
+            <!-- Холст сертификата -->
+            <div class="col-lg-8">
+                <div class="certificate-canvas fade-in" 
+                     id="certificateCanvas" 
+                     style="width: {{ template.width|default:800 }}px; height: {{ template.height|default:600 }}px;">
+                    
+                    <!-- Фоновое изображение -->
+                    {% if template.background_image %}
+                        <img src="{{ template.background_image.url }}" 
+                             alt="Фон сертификата" 
+                             style="width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0;">
+                    {% endif %}
+                    
+                    <!-- Текстовые элементы -->
+                    {% for element in text_elements %}
+                        <div class="text-element" 
+                             style="left: {{ element.x|default:50 }}px; top: {{ element.y|default:50 }}px; 
+                                    font-size: {{ element.font_size|default:20 }}px; 
+                                    color: {% firstof element.color element.font_color "#000000" %};
+                                    font-family: {{ element.font_family|default:'Arial' }};">
+                            {{ element.text }}
+                        </div>
+                    {% endfor %}
+                    
+                    <!-- Место для фото -->
+                    {% if template.show_participant_photo %}
+                        <div class="photo-placeholder" 
+                             style="left: {{ template.photo_x }}px; top: {{ template.photo_y }}px; 
+                                    width: {{ template.photo_width }}px; height: {{ template.photo_height }}px;">
+                            <i class="bi bi-person"></i> Фото участника
+                        </div>
+                    {% endif %}
+                </div>
+                
+                <!-- Кнопки управления холстом -->
+                <div class="d-flex gap-3 justify-content-center mt-4">
+                    <button class="btn btn-builder" onclick="addTextElement()">
+                        <i class="bi bi-plus-circle"></i> Добавить текст
+                    </button>
+                    <button class="btn btn-secondary" onclick="clearCanvas()">
+                        <i class="bi bi-trash"></i> Очистить холст
+                    </button>
+                    <button class="btn btn-success" onclick="previewCertificate()">
+                        <i class="bi bi-eye"></i> Предпросмотр
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Панель управления -->
+            <div class="col-lg-4">
+                <div class="controls-panel fade-in">
+                    <!-- Основные настройки -->
+                    <div class="controls-section">
+                        <h4 class="controls-title">
+                            <i class="bi bi-gear"></i> Основные настройки
+                        </h4>
+                        
+                        <form method="post" enctype="multipart/form-data" id="templateForm">
+                            {% csrf_token %}
+                            
+                            <div class="setting-card">
+                                <div class="setting-label">{{ form.event.label }}</div>
+                                {{ form.event|add_class:"form-select" }}
+                                {% if form.event.help_text %}<p class="small text-muted mb-0 mt-1">{{ form.event.help_text }}</p>{% endif %}
+                                {% if form.event.errors %}<div class="text-danger small">{{ form.event.errors }}</div>{% endif %}
+                            </div>
+                            
+                            <div class="setting-card">
+                                <div class="setting-label">Название шаблона</div>
+                                {{ form.name|add_class:"form-control" }}
+                            </div>
+                            
+                            <div class="setting-card image-upload-card">
+                                <div class="setting-label">Фоновое изображение сертификата</div>
+                                <p class="small text-muted mb-2">Организатор выбирает или загружает изображение — оно будет фоном для всех сертификатов этого мероприятия.</p>
+                                {{ form.background_image|add_class:"form-control" }}
+                                {% if template.background_image %}
+                                    <div class="current-image-preview mt-2">
+                                        <span class="text-muted small">Текущее изображение:</span>
+                                        <a href="{{ template.background_image.url }}" target="_blank" rel="noopener" class="d-block mt-1">
+                                            <img src="{{ template.background_image.url }}" alt="Текущий фон" class="img-thumbnail" style="max-height: 80px; max-width: 160px; object-fit: contain;">
+                                        </a>
+                                        <span class="small text-muted">{{ template.background_image.name }}</span>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="setting-card">
+                                <div class="setting-label">Ориентация</div>
+                                {{ form.orientation|add_class:"form-select" }}
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-6">
+                                    <div class="setting-card">
+                                        <div class="setting-label">Ширина (px)</div>
+                                        {{ form.width|add_class:"form-control" }}
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="setting-card">
+                                        <div class="setting-label">Высота (px)</div>
+                                        {{ form.height|add_class:"form-control" }}
+                                    </div>
+                                </div>
+                            </div>
+                    </div>
+                    
+                    <!-- Настройки текста -->
+                    <div class="controls-section">
+                        <h4 class="controls-title">
+                            <i class="bi bi-fonts"></i> Настройки текста
+                        </h4>
+                        
+                        <div class="setting-card" id="selectedTextCard" style="display: none;">
+                            <div class="setting-label">Текст выбранного элемента</div>
+                            <p class="small text-muted mb-1">Измените текст здесь или дважды щёлкните по элементу на холсте.</p>
+                            <input type="text" id="selectedTextInput" class="form-control" placeholder="Текст элемента" maxlength="500">
+                        </div>
+                        
+                        <div class="setting-card">
+                            <div class="setting-label">Предустановленные элементы</div>
+                            <div class="preset-elements">
+                                <div class="preset-element" onclick="addPresetText('СЕРТИФИКАТ')">
+                                    <i class="bi bi-award"></i><br>Сертификат
+                                </div>
+                                <div class="preset-element" onclick="addPresetText('ПОДТВЕРЖДАЕТ')">
+                                    <i class="bi bi-check-circle"></i><br>Подтверждает
+                                </div>
+                                <div class="preset-element" onclick="addPresetText('{name}')">
+                                    <i class="bi bi-person"></i><br>{name}
+                                </div>
+                                <div class="preset-element" onclick="addPresetText('{event_name}')">
+                                    <i class="bi bi-calendar-event"></i><br>{event_name}
+                                </div>
+                                <div class="preset-element" onclick="addPresetText('{event_date}')">
+                                    <i class="bi bi-calendar"></i><br>{event_date}
+                                </div>
+                                <div class="preset-element" onclick="addPresetText('{certificate_number}')">
+                                    <i class="bi bi-upc"></i><br>{certificate_number}
+                                </div>
+                                <div class="preset-element" onclick="addPresetText('УЧАСТИЕ')">
+                                    <i class="bi bi-star"></i><br>Участие
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="setting-card">
+                            <div class="setting-label">Размер шрифта</div>
+                            <div class="font-size-options">
+                                <div class="font-size-option" onclick="setFontSize(12)">12px</div>
+                                <div class="font-size-option" onclick="setFontSize(16)">16px</div>
+                                <div class="font-size-option selected" onclick="setFontSize(20)">20px</div>
+                                <div class="font-size-option" onclick="setFontSize(24)">24px</div>
+                                <div class="font-size-option" onclick="setFontSize(32)">32px</div>
+                                <div class="font-size-option" onclick="setFontSize(48)">48px</div>
+                            </div>
+                        </div>
+                        
+                        <div class="setting-card">
+                            <div class="setting-label">Цвет текста</div>
+                            <div class="color-palette">
+                                <div class="color-option selected" style="background: #000000;" onclick="setTextColor('#000000')"></div>
+                                <div class="color-option" style="background: #1e40af;" onclick="setTextColor('#1e40af')"></div>
+                                <div class="color-option" style="background: #dc2626;" onclick="setTextColor('#dc2626')"></div>
+                                <div class="color-option" style="background: #059669;" onclick="setTextColor('#059669')"></div>
+                                <div class="color-option" style="background: #d97706;" onclick="setTextColor('#d97706')"></div>
+                                <div class="color-option" style="background: #6b7280;" onclick="setTextColor('#6b7280')"></div>
+                                <div class="color-option" style="background: #7c3aed;" onclick="setTextColor('#7c3aed')"></div>
+                                <div class="color-option" style="background: #be185d;" onclick="setTextColor('#be185d')"></div>
+                            </div>
+                        </div>
+                        
+                    </div>
+                    
+                    <!-- Место для фото участника (как пресет — включить и настроить) -->
+                    <div class="controls-section">
+                        <h4 class="controls-title">
+                            <i class="bi bi-camera"></i> Фото участника
+                        </h4>
+                        <p class="small text-muted mb-2">Как с именем: нажмите «Добавить место для фото» — на холсте появится блок. Настройте позицию и размер ниже.</p>
+                        <div class="setting-card mb-3">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <span class="setting-label mb-0">Добавить место для фото участника</span>
+                                <div class="form-check form-switch mb-0">
+                                    {{ form.show_participant_photo|add_class:"form-check-input" }}
+                                    <label class="form-check-label" for="{{ form.show_participant_photo.id_for_label }}">Включить</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="photoSettings" style="display: none;">
+                            <div class="setting-card">
+                                <div class="setting-label">Позиция (X, Y) — где на холсте</div>
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <label class="form-label small">X</label>
+                                        {{ form.photo_x|add_class:"form-control" }}
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small">Y</label>
+                                        {{ form.photo_y|add_class:"form-control" }}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="setting-card mt-2">
+                                <div class="setting-label">Размер (ширина × высота)</div>
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <label class="form-label small">Ширина</label>
+                                        {{ form.photo_width|add_class:"form-control" }}
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small">Высота</label>
+                                        {{ form.photo_height|add_class:"form-control" }}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Кнопки сохранения -->
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-builder btn-lg">
+                            <i class="bi bi-save"></i> Сохранить шаблон
+                        </button>
+                        {% if template %}
+                            <a href="{% url 'certificates:preview' template.pk %}" class="btn btn-success btn-lg text-center">
+                                <i class="bi bi-eye"></i> Предпросмотр PDF
+                            </a>
+                        {% endif %}
+                    </div>
+                        </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Глобальные переменные
+let selectedElement = null;
+let isDragging = false;
+let dragOffset = { x: 0, y: 0 };
+let currentFontSize = 20;
+let currentColor = '#000000';
+
+// Инициализация
+document.addEventListener('DOMContentLoaded', function() {
+    initializeCanvas();
+    setupEventListeners();
+    updateCheckPanel();
+    
+    // Показываем/скрываем настройки фото
+    const showPhotoCheckbox = document.getElementById('{{ form.show_participant_photo.id_for_label }}');
+    const photoSettings = document.getElementById('photoSettings');
+    
+    if (showPhotoCheckbox) {
+        showPhotoCheckbox.addEventListener('change', function() {
+            photoSettings.style.display = this.checked ? 'block' : 'none';
+            updatePhotoPlaceholderOnCanvas();
+        });
+        
+        // Устанавливаем начальное состояние
+        photoSettings.style.display = showPhotoCheckbox.checked ? 'block' : 'none';
+    }
+    
+    // При изменении позиции/размера фото — обновлять блок на холсте
+    ['photo_x', 'photo_y', 'photo_width', 'photo_height'].forEach(function(name) {
+        const el = document.querySelector('#templateForm [name="' + name + '"]');
+        if (el) el.addEventListener('input', updatePhotoPlaceholderOnCanvas);
+    });
+    updatePhotoPlaceholderOnCanvas();
+    
+    // Файл изображения выбран — обновляем блок проверки
+    const bgInput = document.querySelector('#templateForm input[name=background_image]');
+    if (bgInput) bgInput.addEventListener('change', updateCheckPanel);
+    
+    // Текст выбранного элемента: при вводе обновлять элемент на холсте
+    const selectedTextInput = document.getElementById('selectedTextInput');
+    if (selectedTextInput) {
+        selectedTextInput.addEventListener('input', function() {
+            if (selectedElement) selectedElement.textContent = this.value;
+        });
+        selectedTextInput.addEventListener('change', function() {
+            if (selectedElement) selectedElement.textContent = this.value;
+        });
+    }
+});
+
+function updatePhotoPlaceholderOnCanvas() {
+    const canvas = document.getElementById('certificateCanvas');
+    const showCheckbox = document.getElementById('{{ form.show_participant_photo.id_for_label }}');
+    if (!canvas || !showCheckbox) return;
+    let placeholder = canvas.querySelector('.photo-placeholder');
+    if (showCheckbox.checked) {
+        if (!placeholder) {
+            placeholder = document.createElement('div');
+            placeholder.className = 'photo-placeholder';
+            placeholder.innerHTML = '<i class="bi bi-person"></i> Фото участника';
+            canvas.appendChild(placeholder);
+        }
+        const x = parseInt(document.querySelector('#templateForm [name="photo_x"]').value) || 0;
+        const y = parseInt(document.querySelector('#templateForm [name="photo_y"]').value) || 0;
+        const w = parseInt(document.querySelector('#templateForm [name="photo_width"]').value) || 100;
+        const h = parseInt(document.querySelector('#templateForm [name="photo_height"]').value) || 100;
+        placeholder.style.left = x + 'px';
+        placeholder.style.top = y + 'px';
+        placeholder.style.width = w + 'px';
+        placeholder.style.height = h + 'px';
+    } else if (placeholder) {
+        placeholder.remove();
+    }
+}
+
+function updateCheckPanel() {
+    const container = document.getElementById('builderContainer');
+    const canvas = document.getElementById('certificateCanvas');
+    if (!container || !canvas) return;
+    const hasImage = container.dataset.hasImage === '1' ||
+        (document.querySelector('#templateForm input[name=background_image]') && document.querySelector('#templateForm input[name=background_image]').files.length > 0);
+    const hasText = canvas.querySelectorAll('.text-element').length >= 1;
+    const saved = container.dataset.saved === '1';
+    ['check-image', 'check-text', 'check-saved'].forEach(function(id, i) {
+        const li = document.getElementById(id);
+        if (!li) return;
+        const ok = [hasImage, hasText, saved][i];
+        if (ok) li.classList.add('ok'); else li.classList.remove('ok');
+    });
+}
+
+function initializeCanvas() {
+    const canvas = document.getElementById('certificateCanvas');
+    
+    // Добавляем обработчики для холста
+    canvas.addEventListener('click', function(e) {
+        if (e.target === canvas) {
+            deselectAllElements();
+        }
+    });
+    
+    // Инициализируем существующие элементы
+    const existingElements = canvas.querySelectorAll('.text-element');
+    existingElements.forEach(element => {
+        makeElementDraggable(element);
+    });
+}
+
+function setupEventListeners() {
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Delete' && selectedElement) {
+            deleteSelectedElement();
+        }
+    });
+}
+
+function addTextElement() {
+    const canvas = document.getElementById('certificateCanvas');
+    const element = document.createElement('div');
+    element.className = 'text-element';
+    element.textContent = 'Новый текст';
+    element.style.left = '50px';
+    element.style.top = '50px';
+    element.style.fontSize = currentFontSize + 'px';
+    element.style.color = currentColor;
+    
+    canvas.appendChild(element);
+    makeElementDraggable(element);
+    
+    // Автоматически выбираем новый элемент
+    selectElement(element);
+    updateCheckPanel();
+}
+
+function addPresetText(text) {
+    const canvas = document.getElementById('certificateCanvas');
+    const element = document.createElement('div');
+    element.className = 'text-element';
+    element.textContent = text;
+    element.style.left = '50px';
+    element.style.top = (50 + Math.random() * 100) + 'px';
+    element.style.fontSize = currentFontSize + 'px';
+    element.style.color = currentColor;
+    
+    canvas.appendChild(element);
+    makeElementDraggable(element);
+    selectElement(element);
+    updateCheckPanel();
+}
+
+function makeElementDraggable(element) {
+    element.addEventListener('mousedown', startDrag);
+    element.addEventListener('click', function(e) {
+        e.stopPropagation();
+        selectElement(element);
+    });
+    element.addEventListener('dblclick', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        element.contentEditable = 'true';
+        element.focus();
+    });
+    element.addEventListener('blur', function() {
+        element.contentEditable = 'false';
+        const input = document.getElementById('selectedTextInput');
+        if (input && selectedElement === element) input.value = element.textContent;
+        updateCheckPanel();
+    });
+}
+
+function startDrag(e) {
+    if (e.target.classList.contains('text-element')) {
+        isDragging = true;
+        selectedElement = e.target;
+        selectElement(selectedElement);
+        
+        const rect = selectedElement.getBoundingClientRect();
+        const canvasRect = document.getElementById('certificateCanvas').getBoundingClientRect();
+        
+        dragOffset.x = e.clientX - rect.left;
+        dragOffset.y = e.clientY - rect.top;
+        
+        selectedElement.classList.add('dragging');
+        
+        document.addEventListener('mousemove', drag);
+        document.addEventListener('mouseup', stopDrag);
+        
+        e.preventDefault();
+    }
+}
+
+function drag(e) {
+    if (isDragging && selectedElement) {
+        const canvasRect = document.getElementById('certificateCanvas').getBoundingClientRect();
+        
+        let newX = e.clientX - canvasRect.left - dragOffset.x;
+        let newY = e.clientY - canvasRect.top - dragOffset.y;
+        
+        // Ограничиваем движение в пределах холста
+        newX = Math.max(0, Math.min(newX, canvasRect.width - selectedElement.offsetWidth));
+        newY = Math.max(0, Math.min(newY, canvasRect.height - selectedElement.offsetHeight));
+        
+        selectedElement.style.left = newX + 'px';
+        selectedElement.style.top = newY + 'px';
+    }
+}
+
+function stopDrag() {
+    if (selectedElement) {
+        selectedElement.classList.remove('dragging');
+    }
+    
+    isDragging = false;
+    document.removeEventListener('mousemove', drag);
+    document.removeEventListener('mouseup', stopDrag);
+}
+
+function selectElement(element) {
+    deselectAllElements();
+    element.classList.add('selected');
+    selectedElement = element;
+    
+    // Обновляем настройки выбранного элемента
+    updateSettingsForElement(element);
+    
+    // Показываем поле «Текст выбранного элемента» и синхронизируем
+    const card = document.getElementById('selectedTextCard');
+    const input = document.getElementById('selectedTextInput');
+    if (card && input) {
+        card.style.display = 'block';
+        input.value = element.textContent;
+    }
+}
+
+function deselectAllElements() {
+    const elements = document.querySelectorAll('.text-element');
+    elements.forEach(el => {
+        el.classList.remove('selected');
+        el.contentEditable = 'false';
+    });
+    selectedElement = null;
+    const card = document.getElementById('selectedTextCard');
+    const input = document.getElementById('selectedTextInput');
+    if (card) card.style.display = 'none';
+    if (input) input.value = '';
+    updateCheckPanel();
+}
+
+function deleteSelectedElement() {
+    if (selectedElement) {
+        selectedElement.remove();
+        selectedElement = null;
+        const card = document.getElementById('selectedTextCard');
+        if (card) card.style.display = 'none';
+        updateCheckPanel();
+    }
+}
+
+function updateSettingsForElement(element) {
+    // Обновляем размер шрифта
+    const fontSize = parseInt(element.style.fontSize);
+    updateFontSizeSelection(fontSize);
+    
+    // Обновляем цвет
+    const color = element.style.color;
+    updateColorSelection(color);
+}
+
+function setFontSize(size) {
+    currentFontSize = size;
+    
+    if (selectedElement) {
+        selectedElement.style.fontSize = size + 'px';
+    }
+    
+    updateFontSizeSelection(size);
+}
+
+function updateFontSizeSelection(size) {
+    const options = document.querySelectorAll('.font-size-option');
+    options.forEach(option => {
+        option.classList.remove('selected');
+        if (option.textContent.includes(size + 'px')) {
+            option.classList.add('selected');
+        }
+    });
+}
+
+function setTextColor(color) {
+    currentColor = color;
+    
+    if (selectedElement) {
+        selectedElement.style.color = color;
+    }
+    
+    updateColorSelection(color);
+}
+
+function updateColorSelection(color) {
+    const options = document.querySelectorAll('.color-option');
+    options.forEach(option => {
+        option.classList.remove('selected');
+        if (option.style.background === color || 
+            rgbToHex(option.style.background) === color.toLowerCase()) {
+            option.classList.add('selected');
+        }
+    });
+}
+
+function rgbToHex(rgb) {
+    if (!rgb || rgb.indexOf('rgb') !== 0) return rgb;
+    
+    const values = rgb.match(/\d+/g);
+    if (!values || values.length < 3) return rgb;
+    
+    const r = parseInt(values[0]);
+    const g = parseInt(values[1]);
+    const b = parseInt(values[2]);
+    
+    return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+}
+
+function clearCanvas() {
+    if (confirm('Вы уверены, что хотите очистить холст? Все элементы будут удалены.')) {
+        const canvas = document.getElementById('certificateCanvas');
+        const elements = canvas.querySelectorAll('.text-element, .photo-placeholder');
+        elements.forEach(el => el.remove());
+        selectedElement = null;
+        const card = document.getElementById('selectedTextCard');
+        if (card) card.style.display = 'none';
+        updateCheckPanel();
+    }
+}
+
+function previewCertificate() {
+    // Собираем все текстовые элементы
+    const canvas = document.getElementById('certificateCanvas');
+    const textElements = [];
+    
+    canvas.querySelectorAll('.text-element').forEach(element => {
+        textElements.push({
+            text: element.textContent,
+            x: parseInt(element.style.left),
+            y: parseInt(element.style.top),
+            font_size: parseInt(element.style.fontSize),
+            color: element.style.color,
+            font_family: element.style.fontFamily || 'Arial'
+        });
+    });
+    
+    // Сохраняем в скрытое поле формы
+    const textElementsInput = document.createElement('input');
+    textElementsInput.type = 'hidden';
+    textElementsInput.name = 'text_elements';
+    textElementsInput.value = JSON.stringify(textElements);
+    
+    const form = document.getElementById('templateForm');
+    form.appendChild(textElementsInput);
+    
+    // Отправляем форму для предпросмотра
+    form.submit();
+}
+
+// Обработка отправки формы
+document.getElementById('templateForm').addEventListener('submit', function(e) {
+    // Собираем все текстовые элементы
+    const canvas = document.getElementById('certificateCanvas');
+    const textElements = [];
+    
+    canvas.querySelectorAll('.text-element').forEach(element => {
+        textElements.push({
+            text: element.textContent,
+            x: parseInt(element.style.left),
+            y: parseInt(element.style.top),
+            font_size: parseInt(element.style.fontSize),
+            color: element.style.color,
+            font_family: element.style.fontFamily || 'Arial'
+        });
+    });
+    
+    // Добавляем в форму
+    const textElementsInput = document.createElement('input');
+    textElementsInput.type = 'hidden';
+    textElementsInput.name = 'text_elements';
+    textElementsInput.value = JSON.stringify(textElements);
+    
+    this.appendChild(textElementsInput);
+});
+</script>
+{% endblock %}

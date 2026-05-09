@@ -1,0 +1,63 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Мои сертификаты{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="bi bi-award"></i> Мои сертификаты</h1>
+</div>
+
+{% if certificates %}
+    <div class="row">
+        {% for certificate in certificates %}
+            <div class="col-md-6 col-lg-4 mb-4">
+                <div class="card bg-secondary border-0">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <h5 class="card-title">{{ certificate.certificate_number }}</h5>
+                            <span class="badge bg-success">
+                                <i class="bi bi-check-circle"></i> Получен
+                            </span>
+                        </div>
+                        
+                        <p class="card-text">
+                            <strong>Мероприятие:</strong> {{ certificate.event.title }}
+                        </p>
+                        
+                        <p class="card-text text-muted">
+                            <i class="bi bi-calendar"></i> 
+                            Получен: {{ certificate.generated_at|date:"d.m.Y H:i" }}
+                        </p>
+                        
+                        <div class="d-grid gap-2">
+                            {% if certificate.event.end_date <= now %}
+                                <a href="{% url 'certificates:download' certificate.pk %}" class="btn btn-primary">
+                                    <i class="bi bi-download"></i> Скачать PDF
+                                </a>
+                            {% else %}
+                                <p class="small text-muted mb-0">
+                                    <i class="bi bi-calendar-event"></i> Скачивание доступно после окончания мероприятия ({{ certificate.event.end_date|date:"d.m.Y H:i" }}).
+                                </p>
+                            {% endif %}
+                            <a href="{% url 'events:detail' certificate.event.pk %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-eye"></i> Посмотреть мероприятие
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i> 
+        У вас пока нет сертификатов. Участвуйте в мероприятиях и получайте сертификаты!
+    </div>
+    
+    <div class="text-center mt-4">
+        <a href="{% url 'events:list' %}" class="btn btn-primary">
+            <i class="bi bi-calendar3"></i> Найти мероприятия
+        </a>
+    </div>
+{% endif %}
+{% endblock %}

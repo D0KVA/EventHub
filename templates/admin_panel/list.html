@@ -1,0 +1,133 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}{{ model_verbose_name_plural }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .manage-header {
+        background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+        color: white;
+        padding: 2rem 0;
+        margin-bottom: 2rem;
+        border-radius: 1rem;
+        position: relative;
+        overflow: hidden;
+    }
+    .manage-header::before {
+        content: '';
+        position: absolute;
+        top: -50%; left: -50%;
+        width: 200%; height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        animation: pulse 4s ease-in-out infinite;
+    }
+    .manage-header h1, .manage-header p, .manage-header .btn { position: relative; z-index: 1; color: white !important; }
+    .manage-header .btn-light { color: var(--primary-color) !important; }
+    @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 0.5; } 50% { transform: scale(1.1); opacity: 0.3; } }
+    .manage-section {
+        background: var(--bg-card);
+        border-radius: 1rem;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: var(--shadow-md);
+        border: 1px solid var(--border-color);
+        position: relative;
+    }
+    .manage-section::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--primary-color), var(--color-secondary, #8B5CF6));
+        border-radius: 1rem 1rem 0 0;
+    }
+    .table-card { background: var(--bg-card); border-radius: 1rem; box-shadow: var(--shadow-md); overflow: hidden; border: 1px solid var(--border-color); }
+    .table thead { background: var(--color-bg-muted, #F3F4F6); }
+    .btn-primary { background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%); border: none; font-weight: 600; border-radius: 0.5rem; }
+    .btn-primary:hover { filter: brightness(1.1); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="manage-header">
+        <div class="container">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <h1 class="h4 mb-0"><i class="bi bi-table"></i> {{ model_verbose_name_plural }}</h1>
+                    <p class="mb-0 small opacity-90">Список записей</p>
+                </div>
+                <div class="d-flex gap-2">
+                    {% if create_url %}
+                    <a href="{% url create_url %}" class="btn btn-light btn-sm">
+                        <i class="bi bi-plus-lg"></i> Добавить
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'admin_panel:dashboard' %}" class="btn btn-outline-light btn-sm">
+                        <i class="bi bi-arrow-left"></i> В панель
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">{{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <div class="table-card">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        {% for f in fields %}
+                        <th>{{ f }}</th>
+                        {% endfor %}
+                        <th class="text-end">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for obj, row_vals in rows %}
+                    <tr>
+                        <td>{{ obj.pk }}</td>
+                        {% for val in row_vals %}
+                        <td>{{ val }}</td>
+                        {% endfor %}
+                        <td class="text-end">
+                            {% if update_url %}
+                            <a href="{% url update_url obj.pk %}" class="btn btn-outline-primary btn-sm">Изменить</a>
+                            {% endif %}
+                            {% if delete_url %}
+                            <a href="{% url delete_url obj.pk %}" class="btn btn-outline-danger btn-sm">Удалить</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="{{ fields|length|add:2 }}" class="text-center text-muted py-4">Нет записей</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if page_obj and page_obj.paginator.num_pages > 1 %}
+    <nav class="mt-3">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Назад</a></li>
+            {% endif %}
+            <li class="page-item disabled"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+            {% if page_obj.has_next %}
+            <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Вперёд</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

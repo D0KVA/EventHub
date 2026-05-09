@@ -1,0 +1,458 @@
+{% extends 'base/base.html' %}
+{% load static %}
+{% load form_tags %}
+
+{% block title %}Создание мероприятия{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+    
+    .card-header {
+        background: var(--bg-tertiary);
+        border-bottom: 1px solid var(--border-color);
+        border-radius: 12px 12px 0 0;
+    }
+    
+    .form-section {
+        background: var(--bg-secondary);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+    }
+    
+    .section-title {
+        color: var(--text-primary);
+        margin-bottom: 1.5rem;
+        font-weight: 600;
+    }
+    
+    .alert {
+        border-radius: 8px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="mb-4">
+                <i class="bi bi-plus-circle"></i> Создание мероприятия
+            </h1>
+        </div>
+    </div>
+    
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% if form.errors or form.non_field_errors %}
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <strong>Исправьте ошибки в форме.</strong>
+            {% if form.non_field_errors %}<br>{{ form.non_field_errors }}{% endif %}
+            {% for field in form %}{% if field.errors %}<br><strong>{{ field.label }}:</strong> {{ field.errors|striptags }}{% endif %}{% endfor %}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endif %}
+        {% if requirement_formset and requirement_formset.non_form_errors %}
+        <div class="alert alert-warning">{{ requirement_formset.non_form_errors }}</div>
+        {% endif %}
+        
+        <!-- Основная информация -->
+        <div class="form-section">
+            <h3 class="section-title">
+                <i class="bi bi-info-circle"></i> Основная информация
+            </h3>
+            
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="form-floating mb-3">
+                        {{ form.title|add_class:"form-control" }}
+                        <label for="{{ form.title.id_for_label }}">Название мероприятия *</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="form-floating mb-3">
+                        {{ form.short_description|add_class:"form-control" }}
+                        <label for="{{ form.short_description.id_for_label }}">Краткое описание *</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="form-floating mb-3">
+                        {{ form.description|add_class:"form-control" }}
+                        <label for="{{ form.description.id_for_label }}">Подробное описание *</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-floating mb-3">
+                        {{ form.category|add_class:"form-control" }}
+                        <label for="{{ form.category.id_for_label }}">Категория *</label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating mb-3">
+                        {{ form.image|add_class:"form-control" }}
+                        <label for="{{ form.image.id_for_label }}">Изображение</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Дата и время -->
+        <div class="form-section">
+            <h3 class="section-title">
+                <i class="bi bi-calendar"></i> Дата и время
+            </h3>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-floating mb-3">
+                        {{ form.start_date|add_class:"form-control" }}
+                        <label for="{{ form.start_date.id_for_label }}">Дата и время начала *</label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-floating mb-3">
+                        {{ form.end_date|add_class:"form-control" }}
+                        <label for="{{ form.end_date.id_for_label }}">Дата и время окончания *</label>
+                    </div>
+                </div>
+            </div>
+            <div class="row mt-3" id="timer-options">
+                <div class="col-12">
+                    <div class="form-check mb-2">
+                        {{ form.is_time_limited|add_class:"form-check-input" }}
+                        <label class="form-check-label" for="{{ form.is_time_limited.id_for_label }}">
+                            Это событие с ограниченным временем (хакатон) — показывать таймер на карточках
+                        </label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <label for="{{ form.registration_closes_minutes.id_for_label }}" class="form-label">Закрыть регистрацию за (минут до начала)</label>
+                    {{ form.registration_closes_minutes|add_class:"form-control" }}
+                    <p class="form-text small">Пусто — регистрация до начала события</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Трансляция -->
+        <div class="form-section">
+            <h3 class="section-title">
+                <i class="bi bi-broadcast"></i> Трансляция
+            </h3>
+            <div class="row">
+                <div class="col-md-12">
+                    <label for="{{ form.stream_url.id_for_label }}" class="form-label">Ссылка на трансляцию</label>
+                    {{ form.stream_url|add_class:"form-control" }}
+                </div>
+                <div class="col-md-6 mt-2">
+                    <label for="{{ form.stream_platform.id_for_label }}" class="form-label">Платформа</label>
+                    {{ form.stream_platform|add_class:"form-control" }}
+                </div>
+                <div class="col-md-6 mt-2">
+                    <label for="{{ form.stream_start.id_for_label }}" class="form-label">Начало трансляции (если отличается)</label>
+                    {{ form.stream_start|add_class:"form-control" }}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Формат мероприятия -->
+        <div class="form-section">
+            <h3 class="section-title">
+                <i class="bi bi-laptop"></i> Формат мероприятия
+            </h3>
+            
+            <div class="form-floating mb-3">
+                {{ form.format|add_class:"form-control" }}
+                <label for="{{ form.format.id_for_label }}">Формат проведения</label>
+            </div>
+            <p class="text-muted small mb-2">Для формата «Очно» укажите здание/аудиторию или место. Для «Онлайн» — ссылку. Иначе форма не сохранится и изображение придётся прикрепить заново.</p>
+            
+            <div id="offline-fields" class="offline-section">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-floating mb-3">
+                            {{ form.building|add_class:"form-control" }}
+                            <label for="{{ form.building.id_for_label }}">Здание</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-floating mb-3">
+                            {{ form.room|add_class:"form-control" }}
+                            <label for="{{ form.room.id_for_label }}">Аудитория/зал</label>
+                            <small class="text-muted d-block" id="room-help-create">Выберите здание для отображения аудиторий</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-floating mb-3">
+                    {{ form.location|add_class:"form-control" }}
+                    <label for="{{ form.location.id_for_label }}">Дополнительная информация о месте</label>
+                </div>
+            </div>
+            
+            <div id="online-fields" class="online-section" style="display: none;">
+                <div class="form-floating mb-3">
+                    {{ form.online_link|add_class:"form-control" }}
+                    <label for="{{ form.online_link.id_for_label }}">Ссылка на онлайн мероприятие</label>
+                </div>
+                <div class="form-floating mb-3">
+                    {{ form.online_platform|add_class:"form-control" }}
+                    <label for="{{ form.online_platform.id_for_label }}">Онлайн платформа</label>
+                </div>
+            </div>
+            
+        </div>
+        
+        <!-- Участники -->
+        <div class="form-section">
+            <h3 class="section-title">
+                <i class="bi bi-people"></i> Участники
+            </h3>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="form-floating mb-3">
+                        {{ form.max_participants|add_class:"form-control" }}
+                        <label for="{{ form.max_participants.id_for_label }}">Максимальное количество участников *</label>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="form-check mt-4">
+                        {{ form.has_certificate|add_class:"form-check-input" }}
+                        <label class="form-check-label" for="{{ form.has_certificate.id_for_label }}">
+                            Выдавать сертификаты участникам
+                        </label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-check">
+                {{ form.is_public|add_class:"form-check-input" }}
+                <label class="form-check-label" for="{{ form.is_public.id_for_label }}">
+                    Публичное мероприятие
+                </label>
+                <div class="form-text">Публичные мероприятия видны всем пользователям</div>
+            </div>
+        </div>
+        
+        <!-- Типы участия и поля заявки -->
+        <div class="form-section">
+            <h3 class="section-title">
+                <i class="bi bi-clipboard-check"></i> Поля заявки участников
+            </h3>
+            <p class="text-muted mb-3">Укажите типы участия (по одному в строке). Ниже — блоки полей анкеты: один блок по умолчанию, новые добавляйте кнопкой «+ Добавить блок». Пустые блоки не сохраняются.</p>
+            
+            <div class="mb-4">
+                <label for="id_ticket_types_display" class="form-label">Типы участия</label>
+                <textarea name="ticket_types_display" id="id_ticket_types_display" class="form-control" rows="2" placeholder="Участие">Участие</textarea>
+                <p class="form-text small">Одна строка — один тип. Например: «Участие» или «Участие» и «Слушатель» — тогда участник выберет тип при подаче заявки.</p>
+            </div>
+            
+            <h5 class="mb-2">Блоки полей анкеты</h5>
+            <p class="text-muted small mb-3">Каждый блок — одно поле в форме заявки. Заполните хотя бы «Название» и «Тип», чтобы блок сохранился.</p>
+            {{ requirement_formset.management_form }}
+            <div id="requirement-blocks-container">
+                {% for f in requirement_formset %}
+                <div class="requirement-block card mb-3" data-form-index="{{ forloop.counter0 }}">
+                    <div class="card-body">
+                        <h6 class="text-secondary mb-3">Поле заявки {{ forloop.counter }}</h6>
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-4">
+                                <label class="form-label small">Название</label>
+                                {{ f.name }}
+                                <p class="form-text small mb-0">Например: ФИО, Email, Телефон</p>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small">Тип</label>
+                                {{ f.requirement_type }}
+                                <p class="form-text small mb-0">Текст, список, файл и т.д.</p>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small">Обязательное</label>
+                                <div class="pt-2">{{ f.is_required }}</div>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small">Порядок</label>
+                                {{ f.order }}
+                                <p class="form-text small mb-0">Чем меньше — тем выше</p>
+                            </div>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <label class="form-label small">Описание</label>
+                                {{ f.description }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small">По умолчанию</label>
+                                {{ f.default_value }}
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small">Валидация (JSON)</label>
+                                {{ f.validation_rules }}
+                                <p class="form-text small mb-0">Например: {"min_length": 2, "max_length": 100}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small">Варианты (каждый с новой строки)</label>
+                                {{ f.options }}
+                                <p class="form-text small mb-0">Для типа «Выпадающий список» / «Радио»</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <template id="requirement-block-template">
+                <div class="requirement-block card mb-3" data-form-index="__prefix__">
+                    <div class="card-body">
+                        <h6 class="text-secondary mb-3">Поле заявки <span class="block-num">?</span></h6>
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-4">
+                                <label class="form-label small">Название</label>
+                                <input type="text" name="req-__prefix__-name" class="form-control" placeholder="Например: ФИО" id="id_req-__prefix__-name">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small">Тип</label>
+                                <select name="req-__prefix__-requirement_type" id="id_req-__prefix__-requirement_type" class="form-control">
+                                    {% for value, label in requirement_formset.empty_form.fields.requirement_type.choices %}
+                                    <option value="{{ value }}">{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small">Обязательное</label>
+                                <div class="pt-2"><input type="checkbox" name="req-__prefix__-is_required" id="id_req-__prefix__-is_required" class="form-check-input" checked></div>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small">Порядок</label>
+                                <input type="number" name="req-__prefix__-order" value="0" min="0" id="id_req-__prefix__-order" class="form-control">
+                            </div>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <label class="form-label small">Описание</label>
+                                <textarea name="req-__prefix__-description" id="id_req-__prefix__-description" class="form-control" rows="2"></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small">По умолчанию</label>
+                                <input type="text" name="req-__prefix__-default_value" id="id_req-__prefix__-default_value" class="form-control">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small">Валидация (JSON)</label>
+                                <textarea name="req-__prefix__-validation_rules" id="id_req-__prefix__-validation_rules" class="form-control" rows="2" placeholder='{"min_length": 2}'></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small">Варианты (каждый с новой строки)</label>
+                                <textarea name="req-__prefix__-options" id="id_req-__prefix__-options" class="form-control" rows="2"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </template>
+            <button type="button" class="btn btn-outline-primary" id="add-requirement-block">
+                <i class="bi bi-plus-circle"></i> Добавить блок
+            </button>
+        </div>
+        
+        <!-- Кнопки -->
+        <div class="text-end mt-4">
+            <a href="{% url 'events:organizer_dashboard' %}" class="btn btn-secondary me-2">
+                <i class="bi bi-arrow-left"></i> Отмена
+            </a>
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check-circle"></i> Создать мероприятие
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Показ/скрытие полей по формату (Очно / Онлайн / Гибрид)
+    const formatSelect = document.getElementById('format-field');
+    const offlineSection = document.getElementById('offline-fields');
+    const onlineSection = document.getElementById('online-fields');
+    function updateFormatFields() {
+        if (!formatSelect || !offlineSection || !onlineSection) return;
+        const format = formatSelect.value;
+        offlineSection.style.display = (format === 'offline' || format === 'hybrid') ? 'block' : 'none';
+        onlineSection.style.display = (format === 'online' || format === 'hybrid') ? 'block' : 'none';
+    }
+    if (formatSelect) formatSelect.addEventListener('change', updateFormatFields);
+    updateFormatFields();
+
+    // Загрузка аудиторий по зданию
+    const buildingSelect = document.getElementById('building-field');
+    const roomSelect = document.getElementById('room-field');
+    const roomHelp = document.getElementById('room-help-create');
+    if (buildingSelect && roomSelect) {
+        buildingSelect.addEventListener('change', function() {
+            const buildingId = this.value;
+            if (buildingId) {
+                fetch('{% url "events:get_rooms_by_building" %}?building_id=' + buildingId)
+                    .then(function(r) { return r.json(); })
+                    .then(function(data) {
+                        roomSelect.innerHTML = '<option value="">Выберите аудиторию/зал</option>';
+                        data.rooms.forEach(function(room) {
+                            var opt = document.createElement('option');
+                            opt.value = room.id;
+                            opt.textContent = room.name + ' (' + room.capacity + ' мест)';
+                            roomSelect.appendChild(opt);
+                        });
+                        if (roomHelp) roomHelp.textContent = 'Доступно ' + data.rooms.length + ' аудиторий';
+                    })
+                    .catch(function() { roomSelect.innerHTML = '<option value="">Выберите аудиторию/зал</option>'; });
+            } else {
+                roomSelect.innerHTML = '<option value="">Выберите аудиторию/зал</option>';
+                if (roomHelp) roomHelp.textContent = 'Выберите здание для отображения аудиторий';
+            }
+        });
+    }
+
+    // Анимация появления секций
+    const sections = document.querySelectorAll('.form-section');
+    sections.forEach((section, index) => {
+        section.style.opacity = '0';
+        section.style.transform = 'translateY(20px)';
+        setTimeout(() => {
+            section.style.transition = 'all 0.6s ease';
+            section.style.opacity = '1';
+            section.style.transform = 'translateY(0)';
+        }, index * 100);
+    });
+
+    // Добавление блока поля заявки
+    const container = document.getElementById('requirement-blocks-container');
+    const tpl = document.getElementById('requirement-block-template');
+    const totalInput = document.querySelector('input[name="req-TOTAL_FORMS"]');
+    if (container && tpl && totalInput) {
+        document.getElementById('add-requirement-block').addEventListener('click', function() {
+            const nextIndex = parseInt(totalInput.value, 10);
+            const html = tpl.innerHTML.replace(/__prefix__/g, nextIndex);
+            const wrap = document.createElement('div');
+            wrap.innerHTML = html;
+            const block = wrap.firstElementChild;
+            const numSpan = block.querySelector('.block-num');
+            if (numSpan) numSpan.textContent = nextIndex + 1;
+            container.appendChild(block);
+            totalInput.value = nextIndex + 1;
+        });
+    }
+});
+</script>
+{% endblock %}

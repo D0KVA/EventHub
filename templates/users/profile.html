@@ -1,0 +1,144 @@
+{% extends 'base/base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Профиль пользователя{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4">
+        <div class="card fade-in">
+            <div class="card-header">
+                <h5><i class="bi bi-person-circle"></i> Профиль</h5>
+            </div>
+            <div class="card-body text-center">
+                {% if user.avatar %}
+                    <img src="{{ user.avatar.url }}" alt="Аватар" class="rounded-circle img-thumbnail mb-3" style="width: 150px; height: 150px; object-fit: cover;">
+                {% else %}
+                    <div class="rounded-circle bg-secondary d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 150px; height: 150px;">
+                        <i class="bi bi-person-fill text-white" style="font-size: 4rem;"></i>
+                    </div>
+                {% endif %}
+                
+                <h5>{{ user.get_full_name|default:user.username }}</h5>
+                <p class="text-muted">{{ user.get_role_display }}</p>
+                
+                {% if user.date_of_birth %}
+                    <p class="small text-muted">
+                        <i class="bi bi-calendar"></i> 
+                        {{ user.date_of_birth|date:"d.m.Y" }}
+                    </p>
+                {% endif %}
+                
+                {% if user.phone %}
+                    <p class="small text-muted">
+                        <i class="bi bi-telephone"></i> 
+                        {{ user.phone }}
+                    </p>
+                {% endif %}
+                
+                <p class="small text-muted">
+                    <i class="bi bi-envelope"></i> 
+                    {{ user.email }}
+                </p>
+                
+                <p class="small text-muted">
+                    <i class="bi bi-calendar-check"></i> 
+                    Зарегистрирован: {{ user.date_joined|date:"d.m.Y" }}
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <div class="card fade-in">
+            <div class="card-header">
+                <h5><i class="bi bi-gear"></i> Редактирование профиля</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {{ form|crispy }}
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end mt-3">
+                        <a href="{% url 'users:password_change' %}" class="btn btn-warning me-md-2">
+                            <i class="bi bi-key"></i> Сменить пароль
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle"></i> Сохранить изменения
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        {% if user.is_organizer %}
+            <div class="card fade-in mt-3">
+                <div class="card-header">
+                    <h5><i class="bi bi-graph-up"></i> Статистика организатора</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-4">
+                            <div class="p-3">
+                                <h3 class="text-primary">{{ user.organized_events.count }}</h3>
+                                <p class="text-muted">Создано мероприятий</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3">
+                                <h3 class="text-success">{{ user.received_applications.count }}</h3>
+                                <p class="text-muted">Получено заявок</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3">
+                                <h3 class="text-info">{{ user.certificates_generated.count }}</h3>
+                                <p class="text-muted">Сертификатов выдано</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-center mt-3">
+                        <a href="{% url 'events:organizer_dashboard' %}" class="btn btn-primary">
+                            <i class="bi bi-gear"></i> Панель организатора
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+        
+        {% if user.is_participant %}
+            <div class="card fade-in mt-3">
+                <div class="card-header">
+                    <h5><i class="bi bi-calendar-check"></i> Мои мероприятия</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-4">
+                            <div class="p-3">
+                                <h3 class="text-primary">{{ user.applications.count }}</h3>
+                                <p class="text-muted">Подано заявок</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3">
+                                <h3 class="text-success">{{ user.accepted_applications.count }}</h3>
+                                <p class="text-muted">Принято заявок</p>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3">
+                                <h3 class="text-info">{{ user.certificates_received.count }}</h3>
+                                <p class="text-muted">Получено сертификатов</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-center mt-3">
+                        <a href="{% url 'events:my_applications' %}" class="btn btn-primary">
+                            <i class="bi bi-list-check"></i> Мои заявки
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Мои заявки{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="mb-4">
+                <i class="bi bi-clipboard-check"></i> Мои заявки
+            </h1>
+            
+            {% if applications %}
+                <div class="row">
+                    {% for application in applications %}
+                        <div class="col-md-6 col-lg-4 mb-4">
+                            <div class="card h-100">
+                                <div class="card-body">
+                                    <h5 class="card-title">{{ application.event.title }}</h5>
+                                    <p class="card-text">{{ application.event.short_description|truncatewords:15 }}</p>
+                                    
+                                    <div class="mb-2">
+                                        <strong>Статус:</strong>
+                                        {% if application.status == 'pending' %}
+                                            <span class="badge bg-warning">На рассмотрении</span>
+                                        {% elif application.status == 'accepted' %}
+                                            <span class="badge bg-success">Принята</span>
+                                        {% elif application.status == 'rejected' %}
+                                            <span class="badge bg-danger">Отклонена</span>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <div class="mb-2">
+                                        <strong>Подана:</strong> {{ application.created_at|date:"d.m.Y H:i" }}
+                                    </div>
+                                    
+                                    {% if application.status == 'accepted' and application.event.has_certificate %}
+                                        <div class="mb-2">
+                                            <a href="{% url 'events:detail' application.event.pk %}" class="btn btn-outline-success btn-sm">
+                                                <i class="bi bi-award"></i> Сертификат мероприятия
+                                            </a>
+                                            <small class="d-block text-muted mt-1">На странице мероприятия можно скачать сертификат (после окончания и при наличии шаблона).</small>
+                                        </div>
+                                    {% endif %}
+                                    
+                                    <div class="d-grid">
+                                        <a href="{% url 'events:detail' application.event.pk %}" class="btn btn-primary">
+                                            <i class="bi bi-eye"></i> Подробнее
+                                        </a>
+                                    </div>
+                                    {% if application.status != 'pending' %}
+                                        <div class="d-grid mt-2">
+                                            <a href="{% url 'events:application_chat' application.pk %}" class="btn btn-outline-primary">
+                                                <i class="bi bi-chat-dots"></i> Чат с организатором
+                                            </a>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> У вас пока нет заявок на мероприятия.
+                    <a href="{% url 'events:list' %}" class="alert-link">Посмотреть мероприятия</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

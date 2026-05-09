@@ -1,0 +1,224 @@
+{% extends 'base/base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Все мероприятия{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="bi bi-calendar3"></i> Все мероприятия</h1>
+    {% if user.is_organizer %}
+        <a href="{% url 'events:create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Создать мероприятие
+        </a>
+    {% endif %}
+</div>
+
+<!-- Форма поиска и фильтров -->
+<div class="card bg-secondary border-0 mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-4">
+                <label for="search" class="form-label">Поиск</label>
+                <input type="text" class="form-control" id="search" name="search" 
+                       value="{{ search }}" placeholder="Поиск мероприятий...">
+            </div>
+            <div class="col-md-3">
+                <label for="category" class="form-label">Категория</label>
+                <select class="form-control" id="category" name="category">
+                    <option value="">Все категории</option>
+                    {% for category in categories %}
+                        <option value="{{ category.pk }}" 
+                                {% if selected_category == category.pk|stringformat:"s" %}selected{% endif %}>
+                            {{ category.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="date_filter" class="form-label">Период</label>
+                <select class="form-control" id="date_filter" name="date_filter">
+                    <option value="">Все даты</option>
+                    <option value="today" {% if date_filter == 'today' %}selected{% endif %}>Сегодня</option>
+                    <option value="week" {% if date_filter == 'week' %}selected{% endif %}>Эта неделя</option>
+                    <option value="month" {% if date_filter == 'month' %}selected{% endif %}>Этот месяц</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-search"></i> Найти
+                    </button>
+                    <a href="{% url 'events:list' %}" class="btn btn-secondary">
+                        <i class="bi bi-arrow-clockwise"></i> Сброс
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Результаты поиска -->
+{% if search or selected_category or date_filter %}
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i> 
+        Найдено мероприятий: {{ events|length }}
+        {% if search %}по запросу "{{ search }}"{% endif %}
+        {% if selected_category %}
+            {% for category in categories %}
+                {% if category.pk|stringformat:"s" == selected_category %}
+                    в категории "{{ category.name }}"
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+        {% if date_filter %}за период "{{ date_filter }}"{% endif %}
+    </div>
+{% endif %}
+
+<!-- Список мероприятий -->
+<div class="row">
+    {% for event in events %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card event-card bg-secondary border-0 h-100 position-relative">
+                {% if event.image %}
+                    <img src="{{ event.image.url }}" class="card-img-top" alt="{{ event.title }}" style="height: 200px; object-fit: cover;">
+                {% else %}
+                    <div class="card-img-top bg-tertiary d-flex align-items-center justify-content-center" style="height: 200px;">
+                        <i class="bi bi-calendar-event text-muted" style="font-size: 3rem;"></i>
+                    </div>
+                {% endif %}
+                
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h5 class="card-title">{{ event.title|truncatechars:30 }}</h5>
+                        <div class="d-flex align-items-center gap-1">
+                            {% if event.timer_state == 'during' %}
+                                <span class="badge bg-danger"><i class="bi bi-broadcast"></i> Идёт</span>
+                            {% endif %}
+                            <span class="badge bg-primary status-badge">{{ event.get_status_display }}</span>
+                        </div>
+                    </div>
+                    
+                    {% if event.category %}
+                        <div class="mb-2">
+                            <span class="badge bg-secondary">
+                                <i class="bi bi-tag"></i> {{ event.category.name }}
+                            </span>
+                        </div>
+                    {% endif %}
+                    
+                    <p class="card-text text-muted">{{ event.short_description|truncatewords:15 }}</p>
+                    
+                    <div class="mb-2">
+                        <small class="text-muted">
+                            <i class="bi bi-calendar"></i> {{ event.start_date|date:"d.m.Y H:i" }}
+                        </small>
+                    </div>
+                    {% include "events/includes/event_timer.html" with event=event %}
+                    {% if event.timer_state == 'during' and not event.is_time_limited %}
+                        <div class="mb-2 text-danger small">
+                            <i class="bi bi-broadcast"></i> Событие идёт сейчас
+                        </div>
+                    {% endif %}
+                    <div class="mb-2">
+                        {% include "events/includes/event_stream_badge.html" with event=event %}
+                    </div>
+                    <div class="mb-2">
+                        <small class="text-muted">
+                            <i class="bi bi-geo-alt"></i> {{ event.full_location|truncatechars:35 }}
+                        </small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <small class="text-muted fw-medium">
+                                <i class="bi bi-people"></i>
+                                {% if event.max_participants %}
+                                    Заполненность: {{ event.accepted_count|default:0 }}/{{ event.max_participants }} мест
+                                {% else %}
+                                    Участников: {{ event.accepted_count|default:0 }}
+                                {% endif %}
+                            </small>
+                            {% if event.has_certificate %}
+                                <span class="badge bg-success">
+                                    <i class="bi bi-award"></i> Сертификат
+                                </span>
+                            {% endif %}
+                        </div>
+                        {% if event.max_participants %}
+                            {% widthratio event.accepted_count|default:0 event.max_participants 100 as pct %}
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar" role="progressbar" style="width: {% if pct > 100 %}100{% else %}{{ pct }}{% endif %}%; max-width: 100%;" aria-valuenow="{{ event.accepted_count|default:0 }}" aria-valuemin="0" aria-valuemax="{{ event.max_participants }}"></div>
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="d-grid">
+                        <span class="btn btn-primary">
+                            <i class="bi bi-eye"></i> Подробнее
+                        </span>
+                    </div>
+                </div>
+                <a href="{% url 'events:detail' event.pk %}" class="stretched-link" aria-label="Подробнее о мероприятии {{ event.title }}"></a>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> 
+                Мероприятий не найдено.
+                {% if user.is_organizer %}
+                    <a href="{% url 'events:create' %}" class="alert-link">Создайте новое мероприятие!</a>
+                {% endif %}
+            </div>
+        </div>
+    {% endfor %}
+</div>
+
+<!-- Пагинация -->
+{% if events.has_other_pages %}
+    <nav aria-label="Пагинация мероприятий">
+        <ul class="pagination justify-content-center">
+            {% if events.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page=1{% if search %}&search={{ search }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if date_filter %}&date_filter={{ date_filter }}{% endif %}">
+                        &laquo; Первая
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ events.previous_page_number }}{% if search %}&search={{ search }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if date_filter %}&date_filter={{ date_filter }}{% endif %}">
+                        Предыдущая
+                    </a>
+                </li>
+            {% endif %}
+            
+            {% for num in events.paginator.page_range %}
+                {% if events.number == num %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ num }}</span>
+                    </li>
+                {% elif num > events.number|add:"-3" and num < events.number|add:"3" %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}{% if search %}&search={{ search }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if date_filter %}&date_filter={{ date_filter }}{% endif %}">
+                            {{ num }}
+                        </a>
+                    </li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if events.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ events.next_page_number }}{% if search %}&search={{ search }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if date_filter %}&date_filter={{ date_filter }}{% endif %}">
+                        Следующая
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ events.paginator.num_pages }}{% if search %}&search={{ search }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if date_filter %}&date_filter={{ date_filter }}{% endif %}">
+                        Последняя &raquo;
+                    </a>
+                </li>
+            {% endif %}
+        </ul>
+    </nav>
+{% endif %}
+
+{% endblock %}
